@@ -250,3 +250,21 @@ test('phone-like digits are safe only inside a verified hexadecimal commit ID', 
     assert.equal(errors.length, count + 1);
   }
 });
+
+test('both reviewed PR heads contribute history, fork and unrelated heads never do', async t => {
+  const routes = feeds();
+  const extra = 'e'.repeat(40), foreign = 'f'.repeat(40);
+  const pr = (number, digest, source = repo) => ({number, created_at: at,
+    head: {repo: source, sha: digest}});
+  routes['/pulls?state=all&per_page=100'].push(pr(9, extra), pr(11, foreign),
+    pr(9, foreign, {...repo, id: 123}));
+  routes['/commits?per_page=100&sha=' + extra] =
+    [{sha: extra, commit: {committer: {date: at}}}];
+  const {calls, last, errors} = run(t, {routes});
+  await flush();
+  assert.deepEqual(errors, []);
+  assert.ok(last().rows.some(e => e.id === 'gh-commit-' + extra));
+  assert.equal(last().rows.find(e => e.id === 'gh-pr-9-opened').task, 'B09');
+  assert.equal(calls.filter(c => c.url.includes('&sha=')).length, 2);
+  assert.ok(!calls.some(c => c.url.includes(foreign)));
+});

@@ -8,7 +8,7 @@ const TICK = 15_000, REFRESH = 600_000;
 const ACTORS = 'principal historical lovable adapters exchange contracts customs live-ui live-events live-store github maintainer implementation'.split(' ');
 const KINDS = 'claim research execution collaboration handoff test failure correction intervention blocker outcome release'.split(' ');
 const KEYS = 'version id at actor kind task depends_on to source summary evidence'.split(' ');
-const TASKS = ['B01', 'B02', 'C09', 'C08', 'B01', 'B03', 'B04', 'B01', 'B09'];
+const TASKS = ['B01', 'B02', 'C09', 'C08', 'B01', 'B03', 'B04', 'B01', 'B09', 'B09'];
 const SHA = /^[0-9a-f]{40}$/;
 const PUBLISHED = 'GitHub published a release.';
 const TAG = /^(?:historical-data-preparation-)?v?[0-9]{1,8}\.[0-9]{1,8}\.[0-9]{1,8}(?:-(?:alpha|beta|rc|preview)(?:\.?[0-9]{1,8})?)?$/;
@@ -98,16 +98,16 @@ async function github(read) {
     add('issue-' + n + '-opened', item.created_at, 'collaboration',
       'Issue #' + n + ' opened.', 'issues/' + n, TASKS[n]);
   }
-  let head;
+  const heads = new Map();
   for (const pr of await page('/pulls?state=all&per_page=100')) {
     const n = positive(pr.number);
     add('pr-' + n + '-opened', pr.created_at, 'collaboration',
       'Pull request #' + n + ' opened.', 'pull/' + n, TASKS[n]);
     if (pr.merged_at) add('pr-' + n + '-merged', pr.merged_at, 'outcome',
       'Pull request #' + n + ' merged.', 'pull/' + n, TASKS[n]);
-    if (n === 7 && pr.head?.repo?.id === REPO_ID && pr.head.repo.full_name === REPO) {
+    if ((n === 7 || n === 9) && pr.head?.repo?.id === REPO_ID && pr.head.repo.full_name === REPO) {
       check(typeof pr.head.sha === 'string' && SHA.test(pr.head.sha));
-      head = pr.head.sha;
+      heads.set(n, pr.head.sha);
     }
   }
   for (const release of await page('/releases?per_page=100')) {
@@ -134,7 +134,7 @@ async function github(read) {
     }
   }
   await commits('');
-  if (head) await commits('&sha=' + head);
+  for (const head of new Set(heads.values())) await commits('&sha=' + head);
   return rows;
 }
 

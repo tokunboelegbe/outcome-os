@@ -1,0 +1,125 @@
+{
+  "mode": "synthetic",
+  "shipment": {
+    "schema_version": "0.1.0",
+    "shipment_id": "syn-shipment-001",
+    "customer_ref": "syn-customer-001",
+    "source_channel": "web",
+    "document_refs": [
+      "syn-invoice-002",
+      "syn-packing-001",
+      "syn-bill-001"
+    ],
+    "status": "intake",
+    "jurisdiction": "GB",
+    "port": "GBTIL",
+    "deadlines": [],
+    "evidence_refs": [
+      "syn-evidence-004",
+      "syn-evidence-002",
+      "syn-evidence-003",
+      "syn-review-001"
+    ],
+    "config_version": "0.1.0"
+  },
+  "documents": [
+    {
+      "kind": "invoice",
+      "ref": "syn-invoice-002",
+      "evidence": "syn-evidence-004",
+      "shipment_id": "syn-shipment-001",
+      "customer_ref": "syn-customer-001",
+      "packages": 3,
+      "gross_grams": 5000,
+      "goods_units": 101,
+      "currency": "XTS"
+    },
+    {
+      "kind": "packing_list",
+      "ref": "syn-packing-001",
+      "evidence": "syn-evidence-002",
+      "shipment_id": "syn-shipment-001",
+      "customer_ref": "syn-customer-001",
+      "packages": 3,
+      "gross_grams": 5000
+    },
+    {
+      "kind": "bill_of_lading",
+      "ref": "syn-bill-001",
+      "evidence": "syn-evidence-003",
+      "shipment_id": "syn-shipment-001",
+      "customer_ref": "syn-customer-001",
+      "packages": 3,
+      "gross_grams": 5000
+    }
+  ],
+  "review": {
+    "evidence": "syn-review-001",
+    "identity": "verified",
+    "written_representation": "verified",
+    "eori": "verified",
+    "classification": "verified",
+    "origin": "verified",
+    "valuation": "verified",
+    "taxes": "verified",
+    "restrictions": "verified",
+    "port_health_scope": "verified",
+    "goods_units": 101,
+    "currency": "XTS",
+    "source_ref": "syn-review-source-001"
+  },
+  "estimate": {
+    "currency": "XTS",
+    "base": 1,
+    "complexity": 2,
+    "duty": 3,
+    "vat": 4,
+    "carrier": 5,
+    "port": 6,
+    "haulage": 7,
+    "other": 8,
+    "deposit": 9
+  },
+  "evidence": [
+    {
+      "schema_version": "0.1.0",
+      "evidence_id": "syn-evidence-004",
+      "source_ref": "syn-invoice-002",
+      "sha256": "464de8c02847b2d80bd189ddd3a0a42ef817e31e47eec0d50f645234ced7212c",
+      "field_path": "document",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "verification_state": "verified",
+      "scope": "synthetic"
+    },
+    {
+      "schema_version": "0.1.0",
+      "evidence_id": "syn-evidence-002",
+      "source_ref": "syn-packing-001",
+      "sha256": "4b8f8e71e1838aa93dad3ce1afd6d7fe93751cdbb34f51441d1c884f70fbdce5",
+      "field_path": "document",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "verification_state": "verified",
+      "scope": "synthetic"
+    },
+    {
+      "schema_version": "0.1.0",
+      "evidence_id": "syn-evidence-003",
+      "source_ref": "syn-bill-001",
+      "sha256": "2b49392318ace16f3c6bc7d3cbb8eb9a057d050cbe3576c164d2aaeeb412e19a",
+      "field_path": "document",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "verification_state": "verified",
+      "scope": "synthetic"
+    },
+    {
+      "schema_version": "0.1.0",
+      "evidence_id": "syn-review-001",
+      "source_ref": "syn-review-source-001",
+      "sha256": "89377895d4a62d1ce0d222377485dc8ee1e0efc554b7d80b532a360d3ee86451",
+      "field_path": "review",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "verification_state": "verified",
+      "scope": "synthetic"
+    }
+  ]
+}

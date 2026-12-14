@@ -1,0 +1,16 @@
+{
+  "schema_version": "0.1.0",
+  "capability_id": "intake.validate",
+  "capability_version": "0.1.0",
+  "input_schema": "shipment.schema.json",
+  "output_schema": "adapter.schema.json",
+  "permissions": ["shipment.read"],
+  "preconditions": ["Synthetic fixture in the sandbox"],
+  "idempotency_key": "syn-shipment-001.v1",
+  "expected_result": "Record whether the shipment matches the intake schema.",
+  "verification_method": "Validate the receipt and independently compare its evidence hash to the fixture.",
+  "limits": {"max_entities": 1, "external_writes": 0, "spend_minor_units": 0},
+  "failure_modes": ["Invalid intake record", "Missing evidence"],
+  "recovery": "Isolate the affected shipment and replay from verified source data.",
+  "audit_event": "intake.validated"
+}

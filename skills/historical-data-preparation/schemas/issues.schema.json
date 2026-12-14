@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Historical Data Preparation 0.1.0 / issues",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "scope": {
+      "enum": [
+        "synthetic",
+        "private"
+      ]
+    },
+    "issue_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+    },
+    "code": {
+      "enum": [
+        "missing",
+        "conflict",
+        "duplicate",
+        "duplicate_row",
+        "ambiguous_join",
+        "invalid_source",
+        "inventory_only"
+      ]
+    },
+    "severity": {
+      "enum": [
+        "review",
+        "error"
+      ]
+    },
+    "source_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+      },
+      "minItems": 1
+    },
+    "entity_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$(?![\\s\\S])"
+      },
+      "minItems": 0
+    },
+    "field": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$(?![\\s\\S])"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "resolution": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "scope",
+    "issue_id",
+    "code",
+    "severity",
+    "source_ids",
+    "entity_ids",
+    "field",
+    "resolution"
+  ],
+  "additionalProperties": false
+}

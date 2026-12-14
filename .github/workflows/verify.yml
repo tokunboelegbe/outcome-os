@@ -1,0 +1,42 @@
+name: Verify
+on:
+  push:
+    branches: [main, bootstrap/initialize]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check publication boundary
+        run: python3 tools/check_public.py
+      - name: Install locked validator
+        run: "python3 -m pip install --only-binary=:all: --require-hashes -r requirements.txt"
+      - name: Verify contracts, simulations, installation and recovery
+        run: python3 -m unittest discover -s tests -v
+      - name: Exercise standalone skill with no site packages
+        working-directory: skills/historical-data-preparation
+        run: python3 -I -S -m unittest discover -s tests -v
+      - name: Test Lovable template
+        working-directory: templates/lovable
+        run: |
+          npm ci --ignore-scripts --no-fund --no-audit
+          npm test

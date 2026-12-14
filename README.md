@@ -51,3 +51,18 @@ python3 -m industries.uk-customs.replay
 ```
 
 Read the [architecture](governance/architecture.md), [security policy](SECURITY.md), [evidence ledger](evaluations/initial.md), [contribution guide](CONTRIBUTING.md) and [agent instructions](AGENTS.md). Project license is [Apache-2.0](LICENSE). Provider services and accounts remain subject to their own terms.
+
+## Building Outcome OS — Live
+
+[Run the viewer](website/live/) to see the agent network, task dependencies, timeline and replay controls. Its [event protocol and collector](core/activity/) work without a model provider. The [optional Supabase template](templates/live-supabase/) adds an append-only store for an enrolled audience. GitHub receipts, agent reports and retrospective reconstructions are distinct. The saved snapshot covers the evidence available to the publisher, including references to earlier commits. No agent presence is simulated.
+
+Before publishing new public history, review each event and corroborate the GitHub records from a trusted checkout. The offline CI test checks structure only.
+
+```sh
+python3 -m core.activity --check --github
+node --test website/live/test_source.mjs
+node --test templates/live-supabase/tests/*.test.mjs
+python3 tools/live_preview.py
+```
+
+The local server exposes only the viewer at `/building-outcome-os/` on port 4173 by default. It reads reviewed snapshots on each refresh. No upload or database path is exposed.

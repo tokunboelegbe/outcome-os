@@ -8,3 +8,9 @@ Read [Outcome Engineering v0.1.1-rc.5](https://github.com/tokunboelegbe/outcome-
 4. Run the README checks and independent challenge cases. Record commit, environment, timestamp, input provenance, expected and observed outcome, limitations, reviewer and recovery. Preserve failures and corrections. Never infer private results from synthetic passes.
 5. Use the [contribution process](CONTRIBUTING.md). Do not push directly to the default branch or main, force-push shared branches, self-approve, weaken controls, or merge interfaces without affected-owner agreement. Stop only the affected work on a missing grant or failed gate.
 6. Record the next owner, blocker and next action in the issue and appropriate authorized log. Use versioned handoff JSON. Reconcile earlier attempts before repeating external writes. Acknowledgement is a local receipt, never proof of success.
+
+## Public activity capture
+
+For every public workstream, prepare a sanitized event at each material claim, handoff, failure, correction, verification and release. Use the [activity protocol](core/activity/). Record observed times and stable IDs. A retrospective record must be labelled reconstructed and cite public evidence. If the time is unknown, report the observation now and explain its scope. Never publish private reasoning, account data, private URLs or unreviewed free text. Keep agent observations separate from GitHub receipts.
+
+Append a reviewed batch on a dedicated branch via `python3 -m core.activity --agents /path/to/batch.json --github`. Corroborate with `python3 -m core.activity --check --github` and compare the change to the prior trusted snapshot. Require independent review before publication. Do not remove historical entries or edit them to fit a newer claim. A viewer failure must never block unrelated capability work.

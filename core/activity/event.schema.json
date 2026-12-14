@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Outcome OS public activity 0.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "0.1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$(?![\\s\\S])"
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$(?![\\s\\S])"
+    },
+    "actor": {
+      "enum": [
+        "principal",
+        "historical",
+        "lovable",
+        "adapters",
+        "exchange",
+        "contracts",
+        "customs",
+        "live-ui",
+        "live-events",
+        "live-store",
+        "github",
+        "maintainer",
+        "implementation"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "claim",
+        "research",
+        "execution",
+        "collaboration",
+        "handoff",
+        "test",
+        "failure",
+        "correction",
+        "intervention",
+        "blocker",
+        "outcome",
+        "release"
+      ]
+    },
+    "task": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$(?![\\s\\S])"
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$(?![\\s\\S])"
+      },
+      "uniqueItems": true,
+      "maxItems": 64
+    },
+    "to": {
+      "anyOf": [
+        {
+          "enum": [
+            "principal",
+            "historical",
+            "lovable",
+            "adapters",
+            "exchange",
+            "contracts",
+            "customs",
+            "live-ui",
+            "live-events",
+            "live-store",
+            "github",
+            "maintainer",
+            "implementation"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source": {
+      "enum": [
+        "verified",
+        "agent-reported",
+        "reconstructed"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180,
+      "pattern": "^[^<>@\\x00-\\x1f\\x7f]+$(?![\\s\\S])"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^https://github\\.com/tokunboelegbe/outcome-os/(?:(?:issues|pull)/[1-9][0-9]{0,18}(?:#issuecomment-[1-9][0-9]{0,18})?|commit/[0-9a-f]{40}|actions/runs/[1-9][0-9]{0,18}(?:/attempts/[1-9][0-9]{0,8})?|releases/tag/(?:historical-data-preparation-)?v?[0-9]{1,8}\\.[0-9]{1,8}\\.[0-9]{1,8}(?:-(?:alpha|beta|rc|preview)(?:\\.?[0-9]{1,8})?)?)$(?![\\s\\S])"
+      },
+      "uniqueItems": true,
+      "maxItems": 16
+    }
+  },
+  "required": [
+    "version",
+    "id",
+    "at",
+    "actor",
+    "kind",
+    "task",
+    "depends_on",
+    "to",
+    "source",
+    "summary",
+    "evidence"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source": {
+            "const": "agent-reported"
+          }
+        }
+      },
+      "then": {
+        "properties": {}
+      },
+      "else": {
+        "properties": {
+          "evidence": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "source": {
+            "const": "verified"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "actor": {
+            "const": "github"
+          },
+          "id": {
+            "pattern": "^gh-"
+          },
+          "evidence": {
+            "maxItems": 1
+          },
+          "depends_on": {
+            "maxItems": 0
+          },
+          "to": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "id": {
+            "not": {
+              "pattern": "^gh-"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

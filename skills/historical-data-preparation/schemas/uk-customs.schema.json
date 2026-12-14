@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Historical Data Preparation 0.1.0 / uk-customs",
+  "type": "object",
+  "required": [
+    "shipment_id"
+  ],
+  "minProperties": 2,
+  "maxProperties": 100,
+  "properties": {
+    "shipment_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$(?![\\s\\S])"
+    },
+    "invoice_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "declaration_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "payment_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "release_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "delivery_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "propertyNames": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9_]{0,62}$(?![\\s\\S])"
+  },
+  "additionalProperties": {
+    "type": [
+      "string",
+      "null"
+    ]
+  }
+}

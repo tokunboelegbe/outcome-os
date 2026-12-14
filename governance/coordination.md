@@ -51,6 +51,10 @@ This example user crontab requires an authorized host with Python 3 and util-lin
 
 The script locks the dedicated worker against overlap, checks the queue and starts that fixed executable with no arguments or input only on a pending receipt. Poll with `--signal` returns 10 for work, 0 for idle and a different code for failure. The wrapper returns the worker’s status when invoked, or 75 on lock contention. Failed work remains eligible on the next tick. Delivery is at least once while pending. Deduplicate against the local log and active GitHub claims. Revisit stalled claims separately even if no new event arrives. Remove the schedule to disable future wakes. No schedule, worker or posting credential is installed by this project.
 
+## Confirm a scheduled run
+
+Follow the [receipt protocol](../tools/exchange/RECEIPTS.md) from an independent observer. Derive due slots from the approved schedule. Compare the scheduler's completed invocation with the worker's start and finish, even when the queue is idle. Check the exact handled batch against the acknowledgement and the original work against GitHub. Route failures, missing completions and lost observer heartbeats to an approved alert destination. Preserve gaps when resuming. See the [first recovery observations](../tools/exchange/observations.md) for an example of separating diagnostics from the intended worker.
+
 ## Scope and research
 
 Checked 2026-12-14 against official documentation.

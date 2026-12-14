@@ -36,7 +36,7 @@ This runs four **offline simulations** over normalized observations. It never co
 
 ## Repeat a run and recover
 
-The caller is trusted test code. Give each rehearsal an idle SQLite connection dedicated to one synthetic organization, using the default transaction mode. Use one connection per worker. Grant only the named operations and one synthetic shipment per session. The default grant is empty. A grant expires after 300 seconds by default. Calling `revoke()` closes the session grant. These are mock grants. The caller controls the database and can create new grants. Do not attach a private database or treat the class as an authentication boundary.
+The caller is trusted test code. Give each rehearsal an idle SQLite connection dedicated to one synthetic organization, using the default transaction mode. SQLite autocommit is unsupported. Use one connection per worker. Grant only the named operations and one synthetic shipment per session. The default grant is empty. A grant expires after 300 seconds by default. Calling `revoke()` closes the session grant. These are mock grants. The caller controls the database and can create new grants. Do not attach a private database or treat the class as an authentication boundary.
 
 ```python
 import json
@@ -56,7 +56,7 @@ finally:
     db.close()
 ```
 
-A repeated delivery returns the stored status. A separate `reconcile(operation, observation)` call requires an exact match with the original observation before clearing uncertainty. The caller must supply an independent observation. A simulation cannot authenticate its source. A changed payload marks the key disputed, preserving the original. A different entry ID for the same settlement causes a hold. Never clear a hold by changing keys or treating retries as confirmation.
+A repeated delivery returns the stored status. A separate `reconcile(operation, observation)` call requires an exact match with the original observation before clearing uncertainty. The caller must supply an independent observation. A simulation cannot authenticate its source. Changed or invalid updates to a known key within the shipment grant mark the key disputed, preserving the original. A different entry ID for the same payment anywhere in the organization’s journal causes a hold. Never clear a hold by changing keys or treating retries as confirmation.
 
 Each successful call returns [adapter and evidence records](../core/contracts/README.md). The digest covers the original normalized observation serialized with sorted keys and compact JSON separators. The evidence identifies the object ID field. It describes the simulated observation, with no verified real-world fields. SQLite stores local observations and an audit of decisions. It has no tamper resistance. For a disposable fixture, repeat from scratch in a fresh database. To test restart, preserve the original database, use SQLite backup, reopen the copy and verify the same receipts and counts. There is no previous journal format or migration.
 
@@ -74,6 +74,6 @@ Protocol scope covers the MCP 2025-06-18 [stdio transport](https://modelcontextp
 
 ## Evidence
 
-On 2026-12-14 UTC, Python 3.12.14 on Linux passed all ten tests in [test_adapters.py](../tests/test_adapters.py). Twelve concurrent deliveries produced one stored observation. A restored journal returned the same receipt. A second posting, changed amount, unknown reference and ambiguous result each held settlement. Expired and revoked grants failed closed. Malformed MCP requests and undeclared arguments failed without reflecting tool input. The optional installed Python MCP SDK 1.29.0 negotiated 2025-06-18, listed one tool by default and two with `--finance`, and returned the projections shown above. No external account was connected. These results cover the synthetic environment only.
+On 2026-12-14 UTC, Python 3.12.14 on Linux passed all 14 tests in [test_adapters.py](../tests/test_adapters.py). Twelve concurrent deliveries produced one stored observation. A restored journal returned the same receipt. Peer review found that cross-shipment duplicate postings and invalid updates could leave a match in place. New regression tests reproduced both issues before correction. Duplicate postings on either shipment, changed amounts, invalid updates, unknown references and ambiguous results now hold settlement. A disputed key remained on hold after restart. Both SQLite autocommit modes were rejected. Expired and revoked grants failed closed. Malformed MCP handshakes, requests and undeclared arguments failed without reflecting tool input. The optional installed Python MCP SDK 1.29.0 negotiated 2025-06-18, listed one tool by default and two with `--finance`, and returned the projections shown above. No external account was connected. These results cover the synthetic environment only.
 
 Read the [provider research and outstanding gates](providers.md) before designing a private integration.

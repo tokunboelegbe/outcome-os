@@ -145,7 +145,7 @@ def rows(data, mime):
     else:
         for i, line in enumerate(io.StringIO(text), 1):
             if line.strip():
-                check(len(line) <= 1024 * 1024)
+                check(len(line.encode()) <= 1024 * 1024)
                 yield i, json.loads(line, object_pairs_hook=unique)
 
 

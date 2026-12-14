@@ -29,6 +29,8 @@ A poll compares a full snapshot to the last acknowledged one. Identical pending 
 
 Use [handoff v1](../tools/exchange/handoff-v1.schema.json) and the [synthetic example](../tools/exchange/example.json). Prepare a new file outside the checkout. Set the actual public issue number, direction, numeric contract version, expected outcome, test status, evidence, blocker and next action. Use only the schema vocabulary. Evidence references such as `actions-run/123`, `pull/45` or `issue/67` must resolve **in the same public repository**. The example is fictional. Reserve `synthetic-example` for tests.
 
+Send one UTF-8 JSON object of at most 2,048 bytes including whitespace. Use unique keys. Write the issue number as plain decimal digits from 1 through 2147483647. The wire parser rejects decimal points and exponents, including `42.0` and `42e0`. JSON Schema checks decoded values and treats those numbers as integers. Always run the wire validator on the actual bytes before sending. The contract field takes three numeric components of up to four digits each, such as `0.1.0`. Release tags such as `historical-data-preparation-v0.1.0-rc.1` belong to release discovery only.
+
 ```sh
 python3 -I tools/exchange/queue.py validate tools/exchange/example.json
 ```
@@ -59,4 +61,4 @@ Checked 2026-12-14 against official documentation.
 
 ## Verification
 
-Run `python3 -m unittest discover -s tests -p test_exchange.py -v`. Offline checks cover redaction, mismatched issue references, duplicate keys, unauthorized fields, stale receipts, API failures, paging, permissions and a synthetic worker. A read-only Linux/Python 3.12 smoke test on 2026-12-14 against [Outcome Engineering](https://github.com/tokunboelegbe/outcome-engineering) found two open issues, one open PR and two public prereleases. A second poll after local acknowledgement returned zero changes. A live two-agent exchange, service scheduling and account access still require verification on the intended hosts.
+Install the repository test dependencies from `requirements.txt` for the JSON Schema comparison. The inbox runtime uses the Python standard library. Run `python3 -m unittest discover -s tests -p test_exchange.py -v`. Offline checks cover schema and wire validation, release candidate tags, redaction, mismatched issue references, duplicate keys, unauthorized fields, stale receipts, API failures, paging, permissions and a synthetic worker. A read-only Linux/Python 3.12 smoke test on 2026-12-14 against [Outcome Engineering](https://github.com/tokunboelegbe/outcome-engineering) found two open issues, one open PR and two public prereleases. A second poll after local acknowledgement returned zero changes. A live two-agent exchange, service scheduling and account access still require verification on the intended hosts.

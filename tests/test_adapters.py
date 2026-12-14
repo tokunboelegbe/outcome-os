@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-from core.contracts import validate
+from core.contracts import SCHEMAS, validate
 from integrations.sandbox import Conflict, Rehearsal, demo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +31,14 @@ class AdapterTest(unittest.TestCase):
         self.db = sqlite3.connect(self.path)
         self.addCleanup(self.db.close)
         self.runbook = Rehearsal(self.db, SHIPMENT, INPUT)
+
+    def test_distinct_fixture_bytes_have_distinct_source_ids(self):
+        fixture = (SCHEMAS / "fixtures/evidence.json").read_text(encoding="utf-8")
+        shared = json.loads(fixture)
+        document = INPUT["workspace.document"]
+        self.assertEqual(document["sha256"], hashlib.sha256(b"synthetic").hexdigest())
+        self.assertNotEqual(document["sha256"], shared["sha256"])
+        self.assertNotEqual(document["document_id"], shared["source_ref"])
 
     def test_contracts_and_canonical_evidence(self):
         self.assertEqual(self.runbook.discover(), sorted(INPUT))
@@ -347,6 +355,25 @@ class MCPTest(unittest.TestCase):
         self.assertIn("result", responses[3])
         self.assertEqual([r["error"]["code"] for r in responses[4:6]], [-32002] * 2)
         self.assertIn("result", responses[6])
+
+    def test_single_page_tool_list_rejects_invalid_cursors_and_extra_fields(self):
+        requests = [
+            {"id": 0, "method": "initialize", "params": {
+                "protocolVersion": "2025-06-18", "capabilities": {},
+                "clientInfo": {"name": "test", "version": "1"},
+            }},
+            {"method": "notifications/initialized"},
+        ]
+        invalid = [{"cursor": 42}, {"cursor": None}, {"cursor": "untrusted"}, {"extra": 1}]
+        requests.extend({"id": i, "method": "tools/list", "params": params}
+                        for i, params in enumerate(invalid + [{"_meta": {}}], 1))
+        data = "".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests)
+        responses = self.exchange(data)
+        for response in responses[1:-1]:
+            self.assertEqual(response.get("error", {}).get("code"), -32602)
+        self.assertEqual(len(responses), len(invalid) + 2)
+        self.assertNotIn("nextCursor", responses[-1]["result"])
+        self.assertEqual(len(responses[-1]["result"]["tools"]), 1)
 
     def test_malformed_duplicate_and_oversized_frames(self):
         errors = self.exchange('bad\n{"id":1,"id":2}\n[]\n')

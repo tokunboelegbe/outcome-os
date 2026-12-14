@@ -5,6 +5,7 @@ import hashlib
 import importlib
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -14,6 +15,26 @@ from core.contracts import SCHEMAS
 
 customs = importlib.import_module("industries.uk-customs.replay")
 FIXTURE = Path(customs.__file__).parent / "fixtures/rehearsal.json"
+
+
+def source_digest(value):
+    # Independent of the evaluator's digest routine.
+    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def subject_digest(case):
+    return source_digest({key: case[key] for key in ("documents", "estimate", "shipment")})
+
+
+def rewrite_submitted_hashes(case):
+    for item in case["evidence"]:
+        if item["field_path"] == "review":
+            value = {"review": case["review"], "subject_sha256": subject_digest(case)}
+        else:
+            doc = next(doc for doc in case["documents"] if doc["ref"] == item["source_ref"])
+            value = {"document": doc}
+        item["sha256"] = source_digest(value)
 
 
 class Rehearsal(unittest.TestCase):
@@ -55,6 +76,7 @@ class Rehearsal(unittest.TestCase):
 
     def test_original_fixture_checksums_and_fields(self):
         items = {item["source_ref"]: item for item in self.case["evidence"]}
+        self.assertEqual(source_digest(self.case["evidence"]), customs.REVIEWED_EVIDENCE_SHA256)
         files = list((FIXTURE.parent / "sources").glob("*.json"))
         self.assertEqual({p.stem for p in files}, set(items))
         for source in files:
@@ -65,6 +87,7 @@ class Rehearsal(unittest.TestCase):
             value = json.loads(raw)[field]
             if field == "review":
                 self.assertEqual(value, self.case["review"])
+                self.assertEqual(json.loads(raw)["subject_sha256"], subject_digest(self.case))
             else:
                 self.assertIn(value, self.case["documents"])
 
@@ -77,6 +100,8 @@ class Rehearsal(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertSafe(first)
         self.assertEqual(first["status"], "synthetic_draft")
+        self.assertEqual(first["version"], "0.1.1")
+        self.assertEqual(first["input_sha256"], source_digest(self.case))
         self.assertEqual(first["holds"], [])
         self.assertEqual(first["draft"], {
             "confirmed": {"base": 1, "complexity": 2},
@@ -160,6 +185,48 @@ class Rehearsal(unittest.TestCase):
         self.assertHeld(case, "invalid_evidence")
         self.case["evidence"].pop()
         self.assertHeld(self.case, "invalid_evidence")
+
+    def test_missing_or_altered_package_sources_fail_closed(self):
+        with TemporaryDirectory() as parent:
+            root = Path(parent)
+            for source in (FIXTURE.parent / "sources").glob("*.json"):
+                (root / source.name).write_bytes(source.read_bytes())
+            with patch.object(customs, "SOURCE_DIR", root):
+                self.assertEqual(customs.assess(self.case)["draft"]["total"], 36)
+                for source in root.glob("*.json"):
+                    with self.subTest(original=source.name):
+                        raw = source.read_bytes()
+                        source.write_bytes(raw + b" ")
+                        self.assertHeld(self.case, "invalid_evidence")
+                        source.write_bytes(raw)
+            with patch.object(customs, "SOURCE_DIR", root / "absent"):
+                self.assertHeld(self.case, "invalid_evidence")
+
+    def test_rehashed_estimate_cannot_approve_itself(self):
+        self.case["estimate"]["base"] += 100
+        # The calculator must continue to calculate arbitrary valid test lines.
+        draft = customs.check_estimate(self.case["estimate"])
+        self.assertEqual((draft["total"], draft["balance_after_deposit"]), (136, 127))
+        rewrite_submitted_hashes(self.case)
+        self.assertHeld(self.case, "invalid_evidence")
+
+    def test_rehashed_matching_documents_still_need_originals(self):
+        for doc in self.case["documents"]:
+            doc["gross_grams"] += 50
+        rewrite_submitted_hashes(self.case)
+        self.assertHeld(self.case, "invalid_evidence")
+
+    def test_changed_observation_times_are_held(self):
+        for index in range(len(self.case["evidence"])):
+            with self.subTest(index=index):
+                case = deepcopy(self.case)
+                case["evidence"][index]["observed_at"] = "2026-01-01T00:00:01Z"
+                self.assertHeld(case, "invalid_evidence")
+
+    def test_packing_evidence_uses_its_own_namespace(self):
+        packing = next(d for d in self.case["documents"] if d["kind"] == "packing_list")
+        self.assertTrue(packing["evidence"].startswith("syn-uk-customs-"))
+        self.assertNotIn("syn-evidence-002", self.case["shipment"]["evidence_refs"])
 
     def test_malformed_field_sweep(self):
         def paths(value, path=()):

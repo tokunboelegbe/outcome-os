@@ -7,7 +7,7 @@
     "source_channel": "web",
     "document_refs": [
       "syn-invoice-002",
-      "syn-packing-001",
+      "syn-packing-002",
       "syn-bill-001"
     ],
     "status": "intake",
@@ -16,9 +16,9 @@
     "deadlines": [],
     "evidence_refs": [
       "syn-evidence-004",
-      "syn-evidence-002",
+      "syn-uk-customs-packing-002",
       "syn-evidence-003",
-      "syn-review-001"
+      "syn-uk-customs-review-002"
     ],
     "config_version": "0.1.0"
   },
@@ -36,8 +36,8 @@
     },
     {
       "kind": "packing_list",
-      "ref": "syn-packing-001",
-      "evidence": "syn-evidence-002",
+      "ref": "syn-packing-002",
+      "evidence": "syn-uk-customs-packing-002",
       "shipment_id": "syn-shipment-001",
       "customer_ref": "syn-customer-001",
       "packages": 3,
@@ -54,7 +54,7 @@
     }
   ],
   "review": {
-    "evidence": "syn-review-001",
+    "evidence": "syn-uk-customs-review-002",
     "identity": "verified",
     "written_representation": "verified",
     "eori": "verified",
@@ -66,7 +66,7 @@
     "port_health_scope": "verified",
     "goods_units": 101,
     "currency": "XTS",
-    "source_ref": "syn-review-source-001"
+    "source_ref": "syn-review-source-002"
   },
   "estimate": {
     "currency": "XTS",
@@ -93,9 +93,9 @@
     },
     {
       "schema_version": "0.1.0",
-      "evidence_id": "syn-evidence-002",
-      "source_ref": "syn-packing-001",
-      "sha256": "4b8f8e71e1838aa93dad3ce1afd6d7fe93751cdbb34f51441d1c884f70fbdce5",
+      "evidence_id": "syn-uk-customs-packing-002",
+      "source_ref": "syn-packing-002",
+      "sha256": "70f5c3d1151b3f664702e20493cdf529a9de9b310681dee9d1e1fe82dc0f5d5d",
       "field_path": "document",
       "observed_at": "2026-01-01T00:00:00Z",
       "verification_state": "verified",
@@ -113,9 +113,9 @@
     },
     {
       "schema_version": "0.1.0",
-      "evidence_id": "syn-review-001",
-      "source_ref": "syn-review-source-001",
-      "sha256": "89377895d4a62d1ce0d222377485dc8ee1e0efc554b7d80b532a360d3ee86451",
+      "evidence_id": "syn-uk-customs-review-002",
+      "source_ref": "syn-review-source-002",
+      "sha256": "679ae645d72a0f943f112d91a0bd9a3e52d434f2d7b8e5a8453a5266bc50a9f3",
       "field_path": "review",
       "observed_at": "2026-01-01T00:00:00Z",
       "verification_state": "verified",

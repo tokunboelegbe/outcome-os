@@ -88,13 +88,15 @@ class Rehearsal:
         self._until = time.monotonic() + ttl
         self._shipment = shipment
         self._db = db
-        if db.in_transaction or db.isolation_level is None:
+        if (db.in_transaction or db.isolation_level is None
+                or getattr(db, "autocommit", False) is True):
             raise ValueError("Provide an idle connection with transactions enabled")
         db.executescript("""
             CREATE TABLE IF NOT EXISTS observations(
               key TEXT PRIMARY KEY, shipment TEXT, operation TEXT, payload TEXT,
               observed TEXT, status TEXT, payment_id TEXT, disputed INTEGER DEFAULT 0);
             CREATE INDEX IF NOT EXISTS settlement_refs ON observations(shipment, payment_id);
+            CREATE INDEX IF NOT EXISTS posting_refs ON observations(payment_id, operation);
             CREATE TABLE IF NOT EXISTS audit(
               sequence INTEGER PRIMARY KEY, at TEXT, decision TEXT, key TEXT);
         """)
@@ -131,7 +133,19 @@ class Rehearsal:
         try:
             _check(operation, payload)
         except ValueError:
-            self._audit("invalid")
+            # A malformed update must not leave a stale match. Mark only the
+            # exact, previously known key within this grant. Do not retain
+            # invalid input or reveal whether another shipment owns the key.
+            object_id = payload.get(_IDENTITY[operation]) if type(payload) is dict else None
+            with self._db:
+                self._db.execute("BEGIN IMMEDIATE")
+                self._require(operation)
+                if _id(object_id):
+                    self._db.execute(
+                        "UPDATE observations SET disputed=1 WHERE shipment=? AND key=?",
+                        (self._shipment, f"{operation}:{object_id}"),
+                    )
+                self._db.execute("INSERT INTO audit(at,decision) VALUES (?, 'invalid')", (_now(),))
             raise
         # Key on the provider's immutable object, never a delivery event ID.
         object_id = payload[_IDENTITY[operation]]
@@ -193,10 +207,13 @@ class Rehearsal:
             self._require(op)
         if not _id(payment_id):
             raise ValueError("Synthetic payment ID required")
+        # Require one posting across this organization's journal. Perform the
+        # check and scoped read in the same snapshot. No foreign rows escape.
         rows = self._db.execute(
             "SELECT operation,payload,status,disputed FROM observations "
-            "WHERE shipment=? AND payment_id=?",
-            (self._shipment, payment_id),
+            "WHERE shipment=? AND payment_id=? AND "
+            "(SELECT count(*) FROM observations WHERE payment_id=? AND operation='bkper.entry')=1",
+            (self._shipment, payment_id, payment_id),
         ).fetchall()
         if len(rows) != 2 or any(
             status not in ("succeeded", "reconciled") or disputed

@@ -64,21 +64,27 @@ class Session:
                 not isinstance(request.get("method"), str)):
             return _error(-32600, "Invalid Request")
         method = request["method"]
+        params = request.get("params", {})
+        valid_params = isinstance(params, dict) and isinstance(params.get("_meta", {}), dict)
         if "id" not in request:
-            if method == "notifications/initialized" and self.state == "pending":
+            if (method == "notifications/initialized" and self.state == "pending"
+                    and valid_params and params.keys() <= {"_meta"}):
                 self.state = "ready"
             return None
         ref = request["id"]
         if type(ref) not in (int, str):
             return _error(-32600, "Invalid Request")
-        params = request.get("params", {})
-        if not isinstance(params, dict):
+        if not valid_params:
             return _error(-32602, "Invalid params", ref)
         if method == "ping":
             result = {}
         elif method == "initialize" and self.state == "new":
+            client = params.get("clientInfo")
             if (not isinstance(params.get("protocolVersion"), str) or
-                    not isinstance(params.get("clientInfo"), dict) or
+                    not params["protocolVersion"].strip() or
+                    not isinstance(client, dict) or
+                    not all(isinstance(client.get(k), str) and client[k].strip()
+                            for k in ("name", "version")) or
                     not isinstance(params.get("capabilities"), dict)):
                 return _error(-32602, "Invalid params", ref)
             self.state = "pending"

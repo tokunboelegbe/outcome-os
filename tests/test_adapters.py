@@ -129,6 +129,56 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(self.runbook.settlement(PAYMENT_ID), "hold")
         self.assertEqual(self.db.execute("SELECT count(*) FROM observations").fetchone()[0], 3)
 
+    def test_duplicate_booking_in_other_shipment_holds_both(self):
+        self.runbook.observe(STRIPE, INPUT[STRIPE])
+        self.runbook.observe(BKPER, INPUT[BKPER])
+        self.assertEqual(self.runbook.settlement(PAYMENT_ID), "matched")
+        other = Rehearsal(self.db, "syn-other", INPUT)
+        self.assertEqual(other.settlement(PAYMENT_ID), "hold")
+        other.observe(BKPER, {**INPUT[BKPER], "entry_id": "syn-another-posting"})
+        self.assertEqual(other.settlement(PAYMENT_ID), "hold")
+        self.assertEqual(self.runbook.settlement(PAYMENT_ID), "hold")
+
+    def test_invalid_updates_quarantine_owned_observations_across_restarts(self):
+        for i, (op, change) in enumerate((
+                (STRIPE, {"currency": "USD"}), (STRIPE, {"state": "pending"}),
+                (BKPER, {"net_minor": -1}), (BKPER, {"net_minor": False}))):
+            with self.subTest(change=change):
+                payment = "syn-payment-" + str(i)
+                records = {
+                    STRIPE: dict(INPUT[STRIPE], payment_id=payment),
+                    BKPER: dict(INPUT[BKPER], payment_id=payment, entry_id=f"syn-entry-{i}"),
+                }
+                for name, data in records.items():
+                    self.runbook.observe(name, data)
+                self.assertEqual(self.runbook.settlement(payment), "matched")
+                invalid = {**records[op], **change}
+                other = Rehearsal(self.db, "syn-other", INPUT)
+                with self.assertRaises(ValueError):
+                    other.observe(op, invalid)
+                self.assertEqual(self.runbook.settlement(payment), "matched")
+                submit = self.runbook.reconcile if i % 2 else self.runbook.observe
+                with self.assertRaises(ValueError):
+                    submit(op, invalid)
+                restored = sqlite3.connect(self.path)
+                self.addCleanup(restored.close)
+                resumed = Rehearsal(restored, SHIPMENT, INPUT)
+                self.assertEqual(resumed.settlement(payment), "hold")
+                with self.assertRaises(Conflict):
+                    resumed.observe(op, records[op])
+
+    def test_no_autocommit(self):
+        settings = [{"isolation_level": None}]
+        if hasattr(sqlite3, "LEGACY_TRANSACTION_CONTROL"):
+            settings.append({"autocommit": True})
+        for kwargs in settings:
+            with self.subTest(settings=kwargs):
+                db = sqlite3.connect(":memory:", **kwargs)
+                self.addCleanup(db.close)
+                with self.assertRaises(ValueError):
+                    Rehearsal(db, SHIPMENT, INPUT)
+                self.assertEqual(db.execute("SELECT count(*) FROM sqlite_master").fetchone()[0], 0)
+
     def test_deny_revocation_expiry_and_wrong_shipment(self):
         self.runbook.observe(STRIPE, INPUT[STRIPE])
         revoked = Rehearsal(self.db, SHIPMENT, [STRIPE])
@@ -209,6 +259,30 @@ class MCPTest(unittest.TestCase):
                 self.assertEqual(replies[4]["error"]["code"], -32602)
             for r in replies[5:]:
                 self.assertIn("error", r)
+
+    def test_initialization_requires_valid_client_and_notification(self):
+        params = {"protocolVersion": "2025-06-18", "capabilities": {}}
+        requests = [
+            {"id": i, "method": "initialize", "params": {**params, "clientInfo": client}}
+            for i, client in enumerate((
+                {}, {"name": "test", "version": 1}, {"name": " ", "version": "1"},
+                {"name": "test", "version": "1"},
+            ))
+        ] + [
+            {"method": "notifications/initialized", "params": "untrusted"},
+            {"id": 4, "method": "tools/list"},
+            {"method": "notifications/initialized", "params": {"_meta": 123}},
+            {"id": 5, "method": "tools/list"},
+            {"method": "notifications/initialized", "params": {}},
+            {"id": 6, "method": "tools/list"},
+        ]
+        data = "".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests)
+        responses = self.exchange(data)
+        self.assertEqual([r["id"] for r in responses], list(range(7)))
+        self.assertEqual([r["error"]["code"] for r in responses[:3]], [-32602] * 3)
+        self.assertIn("result", responses[3])
+        self.assertEqual([r["error"]["code"] for r in responses[4:6]], [-32002] * 2)
+        self.assertIn("result", responses[6])
 
     def test_malformed_duplicate_and_oversized_frames(self):
         errors = self.exchange('bad\n{"id":1,"id":2}\n[]\n')

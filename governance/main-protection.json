@@ -1,5 +1,5 @@
 {
-  "required_status_checks": {"strict": true, "contexts": ["verify"]},
+  "required_status_checks": {"strict": true, "contexts": [], "checks": [{"context": "verify", "app_id": 15368}]},
   "enforce_admins": true,
   "required_pull_request_reviews": {
     "dismiss_stale_reviews": true,

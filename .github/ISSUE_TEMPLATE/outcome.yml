@@ -1,0 +1,31 @@
+name: Outcome or regression
+description: Define a public, reproducible outcome. Use synthetic examples only.
+title: "[Outcome] "
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Beneficiary, expected outcome and current evidence
+      description: Include a version and synthetic reproduction. Never paste private logs.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Claim, affected paths, dependencies and interface owners
+      description: Check existing claims before choosing a branch. Identify affected consumers.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance tests, permissions, failure cases and recovery
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Publication check
+      options:
+        - label: I reviewed all examples and attachments for private data, credentials and reidentification risk.
+          required: true

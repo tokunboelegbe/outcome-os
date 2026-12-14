@@ -10,6 +10,7 @@ const KINDS = 'claim research execution collaboration handoff test failure corre
 const KEYS = 'version id at actor kind task depends_on to source summary evidence'.split(' ');
 const TASKS = ['B01', 'B02', 'C09', 'C08', 'B01', 'B03', 'B04', 'B01', 'B09'];
 const SHA = /^[0-9a-f]{40}$/;
+const PUBLISHED = 'GitHub published a release.';
 const TAG = /^(?:historical-data-preparation-)?v?[0-9]{1,8}\.[0-9]{1,8}\.[0-9]{1,8}(?:-(?:alpha|beta|rc|preview)(?:\.?[0-9]{1,8})?)?$/;
 const LEAK = /@|https?:\/\/|www\.|[<>]|gh[pousr]_|github_pat_|sk_(?:test|live)_|whsec_|xox[baprs]-|AKIA[A-Z0-9]{16}|-----BEGIN|Bearer\s+|(?:password|api[_ -]?key|token|secret)\s*[:=]|(?:\+|00)\d[ \d-]{8,}\d|(?:\b\d{1,3}\.){3}\d{1,3}\b/i;
 
@@ -35,7 +36,9 @@ function list(values, max, validate) {
 
 function validate(row) {
   check(row && Object.keys(row).length === KEYS.length && KEYS.every(key => Object.hasOwn(row, key)));
-  check(row.version === '0.1.0' && slug(row.id) && slug(row.task) && ACTORS.includes(row.actor)
+  // A full public commit hash can contain a long run of digits by chance.
+  const commitID = row.source === 'verified' && typeof row.id === 'string' && /^gh-commit-[0-9a-f]{40}$/.test(row.id);
+  check(row.version === '0.1.0' && (commitID || slug(row.id)) && slug(row.task) && ACTORS.includes(row.actor)
     && KINDS.includes(row.kind) && (row.to === null || ACTORS.includes(row.to)));
   check(typeof row.at === 'string' && /^[0-9]{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(row.at)
     && !row.at.startsWith('0000') && new Date(row.at).toISOString() === row.at.replace('Z', '.000Z'));
@@ -54,8 +57,13 @@ function validate(row) {
 function merge(previous, rows) {
   check(Array.isArray(rows));
   const next = new Map(previous);
-  for (const row of rows) {
-    validate(row);
+  for (const input of rows) {
+    validate(input);
+    // Normalize only the earlier publisher's fixed wording. A release may change status.
+    const legacy = input.source === 'verified' && input.kind === 'release'
+      && /^gh-release-[1-9][0-9]*$/.test(input.id) && input.evidence[0].startsWith(WEB + 'releases/tag/')
+      && input.summary === 'GitHub published a prerelease.';
+    const row = legacy ? {...input, summary: PUBLISHED} : input;
     const existing = next.get(row.id);
     if (existing) check(KEYS.every(key => JSON.stringify(existing[key]) === JSON.stringify(row[key])));
     else next.set(row.id, row);
@@ -106,8 +114,7 @@ async function github(read) {
     const tag = release.tag_name;
     if (release.draft !== false || !release.published_at || typeof tag !== 'string' || !TAG.test(tag)) continue;
     check(typeof release.prerelease === 'boolean');
-    add('release-' + positive(release.id), release.published_at, 'release',
-      release.prerelease ? 'GitHub published a prerelease.' : 'GitHub published a release.',
+    add('release-' + positive(release.id), release.published_at, 'release', PUBLISHED,
       'releases/tag/' + tag, tag.startsWith('historical-data-preparation-') ? 'B02' : 'B01');
   }
   for (const run of await page('/actions/runs?per_page=100')) {

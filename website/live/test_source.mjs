@@ -216,3 +216,37 @@ test('stopping an in-flight read aborts the request and suppresses callbacks', a
   assert.deepEqual(output, []);
   assert.deepEqual(errors, []);
 });
+
+test('promotion and reversal retain one stable publication event across sources', async t => {
+  const older = {...issue, id: 'gh-release-2', kind: 'release', summary: 'GitHub published a prerelease.',
+    evidence: [web + '/releases/tag/' + tag]};
+  const {state, last, errors, advance} = run(t, {snapshot: [older]});
+  await flush();
+  const expected = {...older, summary: 'GitHub published a release.'};
+  for (const prerelease of [false, true, false]) {
+    state.snapshot = [prerelease ? older : expected];
+    state.routes['/releases?per_page=100'][0].prerelease = prerelease;
+    await advance(600000);
+    assert.deepEqual(errors, []);
+    assert.equal(last().meta.mode, 'live');
+    assert.deepEqual(last().rows.filter(row => row.kind === 'release'), [expected]);
+  }
+});
+
+test('phone-like digits are safe only inside a verified hexadecimal commit ID', async t => {
+  const routes = feeds();
+  const hex = 'abcd001234567890'.padEnd(40, 'e');
+  routes['/commits?per_page=100'][0].sha = hex;
+  const {last, errors, state, advance} = run(t, {routes});
+  await flush();
+  assert.deepEqual(errors, []);
+  const commit = last().rows.find(row => row.id === 'gh-commit-' + hex);
+  assert.equal(commit.evidence[0], web + '/commit/' + hex);
+  for (const change of [{id: 'agent-' + hex}, {task: hex}, {summary: hex}, {depends_on: [hex]},
+    {id: 'gh-commit-' + hex, source: 'agent-reported'}, {id: 'gh-commit-' + hex + 'f', source: 'verified'}]) {
+    const count = errors.length;
+    state.snapshot = [{...handoff, id: 'test', ...change}];
+    await advance();
+    assert.equal(errors.length, count + 1);
+  }
+});

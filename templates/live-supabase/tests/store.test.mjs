@@ -115,6 +115,32 @@ test("Optional Supabase activity store with simulated Auth", async t => {
     ]) await assert.rejects(append({ ...collector, ...patch }, "collector"), invalid);
   });
 
+  await t.test("only a verified full commit ID may contain a phone-like digit run", async () => {
+    await role("service_role");
+    const sha = "f".repeat(14) + "0".repeat(12) + "d".repeat(14);
+    const id = "gh-commit-" + sha;
+    const commit = { ...collector, id, kind: "execution", evidence: [base + "commit/" + sha] };
+    for (const badId of [
+      id.slice(0, -1), id + "a", id.slice(0, -1) + "g", id.slice(0, -1) + "D",
+      "gh-action-" + sha, "gh-other-" + id, id + "\n",
+    ]) await assert.rejects(append({ ...commit, id: badId }, "collector"), invalid);
+    await assert.rejects(append(commit, "reviewed"), invalid);
+    for (const patch of [
+      { actor: "implementation" }, { source: "agent-reported" }, { source: "reconstructed" },
+      { summary: id }, { task: id }, { summary: "secret: placeholder" },
+    ]) await assert.rejects(append({ ...commit, ...patch }, "collector"), invalid);
+    for (const patch of [{ id }, { id: "local-" + sha }, { depends_on: [id] }]) {
+      await assert.rejects(append({ ...sample, ...patch }), invalid);
+    }
+    await db.exec("begin");
+    try {
+      assert.equal(await append(commit, "collector"), "recorded");
+      assert.equal(await append(commit, "collector"), "replayed");
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+
   await t.test("denies unlisted, anonymous, unauthenticated and revoked readers", async () => {
     await login(alice);
     assert.deepEqual(await read(), []);

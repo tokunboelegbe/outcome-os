@@ -85,7 +85,13 @@ begin
      or (e->>'at') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$'
      or btrim(e->>'summary') = '' or char_length(e->>'summary') > 180
      or (e->>'summary') ~ U&'[\007F-\009F\00A0\2000-\200F\2028-\202F\2060-\206F\FEFF]'
-     or (e->>'id') ~* leak or (e->>'task') ~* leak or (e->>'summary') ~* leak then
+     -- A complete collector commit ID can contain long runs of decimal digits.
+     -- Match core.activity without extending the exception to other fields.
+     or ((e->>'id') ~* leak and not (
+       origin = 'collector' and e->>'source' = 'verified'
+       and (e->>'id') collate "C" ~ '^gh-commit-[a-f0-9]{40}$'
+     ))
+     or (e->>'task') ~* leak or (e->>'summary') ~* leak then
     return false;
   end if;
   perform left(e->>'at',10)::date;

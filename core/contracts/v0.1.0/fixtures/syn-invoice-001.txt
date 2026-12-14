@@ -1,0 +1,2 @@
+SYNTHETIC ONLY
+shipment_id=syn-shipment-001

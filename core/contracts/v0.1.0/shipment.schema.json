@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://outcome-os.example/v0.1.0/shipment.schema.json",
+  "title": "Outcome OS shipment 0.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "shipment_id",
+    "customer_ref",
+    "source_channel",
+    "document_refs",
+    "status",
+    "jurisdiction",
+    "port",
+    "deadlines",
+    "evidence_refs",
+    "config_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "shipment_id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+    },
+    "customer_ref": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+    },
+    "source_channel": {
+      "enum": [
+        "web",
+        "whatsapp",
+        "email",
+        "import"
+      ]
+    },
+    "document_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 128,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+      },
+      "uniqueItems": true,
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "status": {
+      "enum": [
+        "intake",
+        "reviewing",
+        "blocked",
+        "ready",
+        "released",
+        "delivered",
+        "closed"
+      ]
+    },
+    "jurisdiction": {
+      "type": "string",
+      "maxLength": 2,
+      "pattern": "^[A-Z]{2}$(?![\\s\\S])"
+    },
+    "port": {
+      "type": "string",
+      "maxLength": 5,
+      "pattern": "^[A-Z]{2}[A-Z2-9]{3}$(?![\\s\\S])"
+    },
+    "deadlines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "due_at",
+          "evidence_ref"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+          },
+          "due_at": {
+            "type": "string",
+            "maxLength": 27,
+            "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,6})?Z$(?![\\s\\S])",
+            "format": "date-time"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+          }
+        }
+      },
+      "uniqueItems": true,
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 128,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+      },
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 128
+    },
+    "config_version": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\\+[0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*)?$(?![\\s\\S])"
+    }
+  }
+}

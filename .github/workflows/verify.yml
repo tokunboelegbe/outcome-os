@@ -40,3 +40,8 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-fund --no-audit
           npm test
+      - name: Check the reviewed activity snapshot and public client
+        run: |
+          python3 -m core.activity --check
+          node --test website/live/test_source.mjs
+          node --test templates/live-supabase/tests/*.test.mjs

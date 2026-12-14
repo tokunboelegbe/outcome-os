@@ -1,0 +1,1320 @@
+[
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-c57a3c0ece31a77826a58d197668a2d265bde9c4",
+    "at": "2026-12-14T05:29:55Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit c57a3c0 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/c57a3c0ece31a77826a58d197668a2d265bde9c4"
+    ]
+  },
+  {
+    "id": "os-20261214052955-109",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:29:55Z",
+    "actor": "principal",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Initialized the local project work queue.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/c57a3c0ece31a77826a58d197668a2d265bde9c4"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-204c5bbfd5b7d106e4842231876c1cb5913d88d8",
+    "at": "2026-12-14T05:33:35Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 204c5bb recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/204c5bbfd5b7d106e4842231876c1cb5913d88d8"
+    ]
+  },
+  {
+    "id": "os-20261214053335-110",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:33:35Z",
+    "actor": "contracts",
+    "kind": "execution",
+    "task": "C09",
+    "depends_on": [],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Defined six versioned interfaces with synthetic fixtures.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/204c5bbfd5b7d106e4842231876c1cb5913d88d8"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-2503f7c9bfe9455a987453c63fe1163a4d586c35",
+    "at": "2026-12-14T05:34:04Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 2503f7c recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/2503f7c9bfe9455a987453c63fe1163a4d586c35"
+    ]
+  },
+  {
+    "id": "os-20261214053404-111",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:34:04Z",
+    "actor": "lovable",
+    "kind": "execution",
+    "task": "B03",
+    "depends_on": [
+      "C09"
+    ],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Built the isolated database intake and replay checks.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/2503f7c9bfe9455a987453c63fe1163a4d586c35"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-61926b8c2fcfcb1d0018b0461b8cdaa874e6cf67",
+    "at": "2026-12-14T05:35:06Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 61926b8 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/61926b8c2fcfcb1d0018b0461b8cdaa874e6cf67"
+    ]
+  },
+  {
+    "id": "os-20261214053506-112",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:35:06Z",
+    "actor": "exchange",
+    "kind": "execution",
+    "task": "C08",
+    "depends_on": [],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Added the GitHub inbox and a structured handoff format.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/61926b8c2fcfcb1d0018b0461b8cdaa874e6cf67"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-ff76fc326bd744024e933f158ac44552714472dd",
+    "at": "2026-12-14T05:35:20Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit ff76fc3 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/ff76fc326bd744024e933f158ac44552714472dd"
+    ]
+  },
+  {
+    "id": "os-20261214053520-113",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:35:20Z",
+    "actor": "principal",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Initialized a public repository with the synthetic data boundary.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/ff76fc326bd744024e933f158ac44552714472dd"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-72463a2fa3b1d71d6e7712cb3d8362fd722699de",
+    "at": "2026-12-14T05:35:29Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 72463a2 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/72463a2fa3b1d71d6e7712cb3d8362fd722699de"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-d6aa4d89eff09ad08b5b57938e9300e16632a7be",
+    "at": "2026-12-14T05:35:29Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit d6aa4d8 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/d6aa4d89eff09ad08b5b57938e9300e16632a7be"
+    ]
+  },
+  {
+    "id": "os-20261214053529-114",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:35:29Z",
+    "actor": "principal",
+    "kind": "execution",
+    "task": "B07",
+    "depends_on": [
+      "B01"
+    ],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Added isolated CI and a publication check.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/72463a2fa3b1d71d6e7712cb3d8362fd722699de"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-issue-1-opened",
+    "at": "2026-12-14T05:36:00Z",
+    "actor": "github",
+    "kind": "collaboration",
+    "task": "B02",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Issue #1 opened.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/1"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-issue-2-opened",
+    "at": "2026-12-14T05:36:06Z",
+    "actor": "github",
+    "kind": "collaboration",
+    "task": "C09",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Issue #2 opened.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/2"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-issue-3-opened",
+    "at": "2026-12-14T05:36:08Z",
+    "actor": "github",
+    "kind": "collaboration",
+    "task": "C08",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Issue #3 opened.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/3"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-issue-4-opened",
+    "at": "2026-12-14T05:36:11Z",
+    "actor": "github",
+    "kind": "collaboration",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Issue #4 opened.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/4"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-issue-5-opened",
+    "at": "2026-12-14T05:36:17Z",
+    "actor": "github",
+    "kind": "collaboration",
+    "task": "B03",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Issue #5 opened.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/5"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-0c0dd5e42dd7b5e55b012cdbee958047d5a8f5ff",
+    "at": "2026-12-14T05:36:29Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 0c0dd5e recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/0c0dd5e42dd7b5e55b012cdbee958047d5a8f5ff"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-54a845f43341be25a6f5342f26f4fc825efeae98",
+    "at": "2026-12-14T05:36:29Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 54a845f recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/54a845f43341be25a6f5342f26f4fc825efeae98"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-c61403059921a8241b40931407ca862c4295af25",
+    "at": "2026-12-14T05:36:29Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit c614030 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/c61403059921a8241b40931407ca862c4295af25"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-f009f4d8cde0cabe2a4a9da1521016953755a23e",
+    "at": "2026-12-14T05:36:29Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit f009f4d recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/f009f4d8cde0cabe2a4a9da1521016953755a23e"
+    ]
+  },
+  {
+    "id": "os-20261214053629-115",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:36:29Z",
+    "actor": "contracts",
+    "kind": "handoff",
+    "task": "C09",
+    "depends_on": [],
+    "to": "principal",
+    "source": "reconstructed",
+    "summary": "Integrated the contract definitions into the framework review branch.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/f009f4d8cde0cabe2a4a9da1521016953755a23e"
+    ]
+  },
+  {
+    "id": "os-20261214053629-116",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:36:29Z",
+    "actor": "exchange",
+    "kind": "handoff",
+    "task": "C08",
+    "depends_on": [],
+    "to": "principal",
+    "source": "reconstructed",
+    "summary": "Integrated the collaboration tools.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/54a845f43341be25a6f5342f26f4fc825efeae98"
+    ]
+  },
+  {
+    "id": "os-20261214053629-117",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:36:29Z",
+    "actor": "lovable",
+    "kind": "handoff",
+    "task": "B03",
+    "depends_on": [
+      "C09"
+    ],
+    "to": "principal",
+    "source": "reconstructed",
+    "summary": "Integrated the local intake template.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/0c0dd5e42dd7b5e55b012cdbee958047d5a8f5ff"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-910ec9537f69f131597862c4569ccd12e2a9aa12",
+    "at": "2026-12-14T05:36:32Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 910ec95 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/910ec9537f69f131597862c4569ccd12e2a9aa12"
+    ]
+  },
+  {
+    "id": "os-20261214053632-118",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:36:32Z",
+    "actor": "adapters",
+    "kind": "research",
+    "task": "B04",
+    "depends_on": [
+      "C09"
+    ],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Documented provider constraints and implemented disconnected simulations.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/910ec9537f69f131597862c4569ccd12e2a9aa12"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-355c0ffd14596f86fc2f3f25b73402a9af47aba9",
+    "at": "2026-12-14T05:36:39Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 355c0ff recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/355c0ffd14596f86fc2f3f25b73402a9af47aba9"
+    ]
+  },
+  {
+    "id": "os-20261214053639-119",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:36:39Z",
+    "actor": "historical",
+    "kind": "execution",
+    "task": "B02",
+    "depends_on": [],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Built an offline preparation tool with field provenance and synthetic cases.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/355c0ffd14596f86fc2f3f25b73402a9af47aba9"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-b429eb420a23fa15e0b8fd806b7a360ae2c1df6d",
+    "at": "2026-12-14T05:36:46Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit b429eb4 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/b429eb420a23fa15e0b8fd806b7a360ae2c1df6d"
+    ]
+  },
+  {
+    "id": "os-20261214053646-120",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:36:46Z",
+    "actor": "historical",
+    "kind": "correction",
+    "task": "B02",
+    "depends_on": [],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Applied the input line limit to encoded bytes.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/b429eb420a23fa15e0b8fd806b7a360ae2c1df6d"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-issue-6-opened",
+    "at": "2026-12-14T05:36:59Z",
+    "actor": "github",
+    "kind": "collaboration",
+    "task": "B04",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Issue #6 opened.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/6"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-8bd399ec0396aa618c342d0bcfc4276a9ded55cc",
+    "at": "2026-12-14T05:37:14Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 8bd399e recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/8bd399ec0396aa618c342d0bcfc4276a9ded55cc"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-ce778566404699b03825513201545e5c7d0a9112",
+    "at": "2026-12-14T05:37:14Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit ce77856 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/ce778566404699b03825513201545e5c7d0a9112"
+    ]
+  },
+  {
+    "id": "os-20261214053714-121",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:37:14Z",
+    "actor": "historical",
+    "kind": "handoff",
+    "task": "B02",
+    "depends_on": [],
+    "to": "principal",
+    "source": "reconstructed",
+    "summary": "Integrated the standalone skill for review.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/8bd399ec0396aa618c342d0bcfc4276a9ded55cc"
+    ]
+  },
+  {
+    "id": "os-20261214053714-122",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:37:14Z",
+    "actor": "adapters",
+    "kind": "handoff",
+    "task": "B04",
+    "depends_on": [
+      "C09"
+    ],
+    "to": "principal",
+    "source": "reconstructed",
+    "summary": "Integrated scoped sandbox adapters and read-only tools.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/ce778566404699b03825513201545e5c7d0a9112"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-75e463af6314a2c48400bd669682f3ffee2412bf",
+    "at": "2026-12-14T05:37:17Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 75e463a recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/75e463af6314a2c48400bd669682f3ffee2412bf"
+    ]
+  },
+  {
+    "id": "os-20261214053717-123",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:37:17Z",
+    "actor": "customs",
+    "kind": "research",
+    "task": "B05",
+    "depends_on": [
+      "C09"
+    ],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Documented official sources and built a synthetic customs rehearsal.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/75e463af6314a2c48400bd669682f3ffee2412bf"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-pr-7-opened",
+    "at": "2026-12-14T05:37:40Z",
+    "actor": "github",
+    "kind": "collaboration",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Pull request #7 opened.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/pull/7"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-42fadddcbdc7e7ff9c849044fc7bc300be7b240e",
+    "at": "2026-12-14T05:37:56Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 42faddd recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/42fadddcbdc7e7ff9c849044fc7bc300be7b240e"
+    ]
+  },
+  {
+    "id": "os-20261214053756-125",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:37:56Z",
+    "actor": "lovable",
+    "kind": "execution",
+    "task": "B08",
+    "depends_on": [
+      "B02",
+      "B03"
+    ],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Added an offline installation guide and intake simulator.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/42fadddcbdc7e7ff9c849044fc7bc300be7b240e"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-c890fb404c1521b65c615eb31b151748ba29bad9",
+    "at": "2026-12-14T05:38:02Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit c890fb4 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/c890fb404c1521b65c615eb31b151748ba29bad9"
+    ]
+  },
+  {
+    "id": "os-20261214053802-124",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:38:02Z",
+    "actor": "customs",
+    "kind": "handoff",
+    "task": "B05",
+    "depends_on": [
+      "C09"
+    ],
+    "to": "principal",
+    "source": "reconstructed",
+    "summary": "Integrated customs rehearsal and hold tests.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/c890fb404c1521b65c615eb31b151748ba29bad9"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-run-49220841643-1-completed",
+    "at": "2026-12-14T05:38:03Z",
+    "actor": "github",
+    "kind": "test",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "GitHub Actions run #49220841643, attempt 1 concluded with success.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/actions/runs/49220841643/attempts/1"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-dd3c2b63c0c16620d072c4133dc5990d2a92becb",
+    "at": "2026-12-14T05:38:14Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit dd3c2b6 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/dd3c2b63c0c16620d072c4133dc5990d2a92becb"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-6429d3fddc3f014a5d6c566a1194c4763d81c0c4",
+    "at": "2026-12-14T05:38:23Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 6429d3f recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/6429d3fddc3f014a5d6c566a1194c4763d81c0c4"
+    ]
+  },
+  {
+    "id": "os-20261214053823-126",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:38:23Z",
+    "actor": "principal",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Published a proposed branch ruleset tied to the observed CI application.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/6429d3fddc3f014a5d6c566a1194c4763d81c0c4"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-run-49220933633-1-completed",
+    "at": "2026-12-14T05:38:51Z",
+    "actor": "github",
+    "kind": "test",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "GitHub Actions run #49220933633, attempt 1 concluded with success.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/actions/runs/49220933633/attempts/1"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-886acfdb513cd1b29a771d819e392bc76eebe698",
+    "at": "2026-12-14T05:39:37Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 886acfd recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/886acfdb513cd1b29a771d819e392bc76eebe698"
+    ]
+  },
+  {
+    "id": "os-20261214053937-127",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:39:37Z",
+    "actor": "lovable",
+    "kind": "correction",
+    "task": "B03",
+    "depends_on": [
+      "C09"
+    ],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Required complete receipts and valid timestamps.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/886acfdb513cd1b29a771d819e392bc76eebe698"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-a1cb0a9b7ce0ca6a7caf36e858b73768a8508bea",
+    "at": "2026-12-14T05:39:56Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit a1cb0a9 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/a1cb0a9b7ce0ca6a7caf36e858b73768a8508bea"
+    ]
+  },
+  {
+    "id": "os-20261214053956-128",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:39:56Z",
+    "actor": "exchange",
+    "kind": "correction",
+    "task": "C08",
+    "depends_on": [],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Aligned handoff validation and enforced encoded length limits.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/a1cb0a9b7ce0ca6a7caf36e858b73768a8508bea"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-3db8e7dd99df629b0280e51c956289077e098de8",
+    "at": "2026-12-14T05:39:58Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 3db8e7d recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/3db8e7dd99df629b0280e51c956289077e098de8"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-ae5e0b477c1e56f6b4c7e99173a62e6104d2fda9",
+    "at": "2026-12-14T05:39:58Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit ae5e0b4 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/ae5e0b477c1e56f6b4c7e99173a62e6104d2fda9"
+    ]
+  },
+  {
+    "id": "os-20261214053958-129",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:39:58Z",
+    "actor": "principal",
+    "kind": "test",
+    "task": "B07",
+    "depends_on": [
+      "B02"
+    ],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Added reproducible package and concurrent installation tests.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/3db8e7dd99df629b0280e51c956289077e098de8"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-30fc077363f4ce5e58f28cf211c90c6c9777e72c",
+    "at": "2026-12-14T05:40:00Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 30fc077 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/30fc077363f4ce5e58f28cf211c90c6c9777e72c"
+    ]
+  },
+  {
+    "id": "os-20261214054000-130",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:40:00Z",
+    "actor": "adapters",
+    "kind": "correction",
+    "task": "B04",
+    "depends_on": [
+      "C09"
+    ],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "Held disputed settlements and rejected invalid session setup.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/30fc077363f4ce5e58f28cf211c90c6c9777e72c"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-1a8c50b60b3bbbfa7772ce387b7248e771fcfb22",
+    "at": "2026-12-14T05:40:11Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 1a8c50b recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/1a8c50b60b3bbbfa7772ce387b7248e771fcfb22"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-41638601be18850ea3e2586748295484a33febde",
+    "at": "2026-12-14T05:40:11Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 4163860 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/41638601be18850ea3e2586748295484a33febde"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-run-49221130042-1-completed",
+    "at": "2026-12-14T05:40:24Z",
+    "actor": "github",
+    "kind": "test",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "GitHub Actions run #49221130042, attempt 1 concluded with success.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/actions/runs/49221130042/attempts/1"
+    ]
+  },
+  {
+    "id": "os-20261214054310-100",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:43:10Z",
+    "actor": "maintainer",
+    "kind": "intervention",
+    "task": "B09",
+    "depends_on": [],
+    "to": null,
+    "source": "agent-reported",
+    "summary": "Project owner requested public activity capture and replay with explicit evidence classes.",
+    "evidence": []
+  },
+  {
+    "id": "os-20261214054316-131",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:43:16Z",
+    "actor": "implementation",
+    "kind": "claim",
+    "task": "C08",
+    "depends_on": [
+      "B02"
+    ],
+    "to": null,
+    "source": "reconstructed",
+    "summary": "The implementation agent claimed an isolated synthetic consumer test.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/3#issuecomment-7688920599"
+    ]
+  },
+  {
+    "id": "os-20261214054332-101",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:43:32Z",
+    "actor": "principal",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "agent-reported",
+    "summary": "Recovered all six component worktrees and checked the four local commits awaiting publication.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/pull/7"
+    ]
+  },
+  {
+    "id": "os-20261214054413-102",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:44:13Z",
+    "actor": "principal",
+    "kind": "blocker",
+    "task": "B09",
+    "depends_on": [],
+    "to": null,
+    "source": "agent-reported",
+    "summary": "New agent runs and issue creation encountered a usage limit. Independent local work continues.",
+    "evidence": []
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-run-49221735566-1-completed",
+    "at": "2026-12-14T05:45:11Z",
+    "actor": "github",
+    "kind": "test",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "GitHub Actions run #49221735566, attempt 1 concluded with success.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/actions/runs/49221735566/attempts/1"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-release-481161749",
+    "at": "2026-12-14T05:45:24Z",
+    "actor": "github",
+    "kind": "release",
+    "task": "B02",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "GitHub published a release.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/releases/tag/historical-data-preparation-v0.1.0-rc.1"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-issue-8-opened",
+    "at": "2026-12-14T05:45:52Z",
+    "actor": "github",
+    "kind": "collaboration",
+    "task": "B09",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Issue #8 opened.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/8"
+    ]
+  },
+  {
+    "id": "os-20261214054623-103",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:46:23Z",
+    "actor": "principal",
+    "kind": "handoff",
+    "task": "C08",
+    "depends_on": [
+      "B02"
+    ],
+    "to": "implementation",
+    "source": "agent-reported",
+    "summary": "Sent the verified archive, checksums and synthetic acceptance criteria to the claimant on issue 3.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/3#issuecomment-7688983279",
+      "https://github.com/tokunboelegbe/outcome-os/releases/tag/historical-data-preparation-v0.1.0-rc.1"
+    ]
+  },
+  {
+    "id": "os-20261214054659-106",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:46:59Z",
+    "actor": "principal",
+    "kind": "claim",
+    "task": "B09",
+    "depends_on": [
+      "C09",
+      "C08"
+    ],
+    "to": "live-ui",
+    "source": "agent-reported",
+    "summary": "Assigned browser rendering and replay to the live user interface workstream.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/8"
+    ]
+  },
+  {
+    "id": "os-20261214054659-107",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:46:59Z",
+    "actor": "principal",
+    "kind": "claim",
+    "task": "B09",
+    "depends_on": [
+      "C09",
+      "C08"
+    ],
+    "to": "live-events",
+    "source": "agent-reported",
+    "summary": "Assigned event protocol and public metadata collection.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/8"
+    ]
+  },
+  {
+    "id": "os-20261214054659-108",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:46:59Z",
+    "actor": "principal",
+    "kind": "claim",
+    "task": "B09",
+    "depends_on": [
+      "C09",
+      "C08"
+    ],
+    "to": "live-store",
+    "source": "agent-reported",
+    "summary": "Assigned persistent storage and streaming evaluation.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/8"
+    ]
+  },
+  {
+    "id": "os-20261214054708-104",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:47:08Z",
+    "actor": "principal",
+    "kind": "failure",
+    "task": "B02",
+    "depends_on": [],
+    "to": null,
+    "source": "agent-reported",
+    "summary": "The custom ZIP upload endpoint rejected the request. No partial release remained.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/releases/tag/historical-data-preparation-v0.1.0-rc.1"
+    ]
+  },
+  {
+    "id": "os-20261214054708-105",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:47:08Z",
+    "actor": "principal",
+    "kind": "correction",
+    "task": "B02",
+    "depends_on": [],
+    "to": null,
+    "source": "agent-reported",
+    "summary": "Compared the pinned GitHub archive with the 17 reviewed files and reran the isolated acceptance suite.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/releases/tag/historical-data-preparation-v0.1.0-rc.1"
+    ]
+  },
+  {
+    "id": "os-20261214054718-132",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:47:18Z",
+    "actor": "principal",
+    "kind": "collaboration",
+    "task": "C08",
+    "depends_on": [
+      "B02"
+    ],
+    "to": "implementation",
+    "source": "agent-reported",
+    "summary": "Posted a validated handoff comment with CI evidence and the next consumer check.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/3#issuecomment-7688999998"
+    ]
+  },
+  {
+    "id": "os-20261214054750-133",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:47:50Z",
+    "actor": "principal",
+    "kind": "blocker",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "agent-reported",
+    "summary": "Created main at the bootstrap commit. GitHub denied default branch and protection administration.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/4"
+    ]
+  },
+  {
+    "id": "os-20261214054750-134",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:47:50Z",
+    "actor": "principal",
+    "kind": "research",
+    "task": "B09",
+    "depends_on": [
+      "C09",
+      "C08"
+    ],
+    "to": null,
+    "source": "agent-reported",
+    "summary": "Checked the existing Lovable router and site metadata. The proposed visualization route is absent.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/8"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-commit-10ab216b6c2b6597949817afb64c7839e5e46b56",
+    "at": "2026-12-14T05:52:36Z",
+    "actor": "github",
+    "kind": "execution",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "Commit 10ab216 recorded.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/commit/10ab216b6c2b6597949817afb64c7839e5e46b56"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "id": "gh-run-49222710688-1-completed",
+    "at": "2026-12-14T05:53:02Z",
+    "actor": "github",
+    "kind": "test",
+    "task": "B01",
+    "depends_on": [],
+    "to": null,
+    "source": "verified",
+    "summary": "GitHub Actions run #49222710688, attempt 1 concluded with success.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/actions/runs/49222710688/attempts/1"
+    ]
+  },
+  {
+    "id": "os-20261214055317-135",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:53:17Z",
+    "actor": "live-events",
+    "kind": "test",
+    "task": "B09",
+    "depends_on": [
+      "C08",
+      "C09"
+    ],
+    "to": "principal",
+    "source": "agent-reported",
+    "summary": "Compared 41 GitHub observations against live metadata. The public feed excluded private text.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/8"
+    ]
+  },
+  {
+    "id": "os-20261214055317-136",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:53:17Z",
+    "actor": "live-ui",
+    "kind": "test",
+    "task": "B09",
+    "depends_on": [
+      "C08",
+      "C09"
+    ],
+    "to": "principal",
+    "source": "agent-reported",
+    "summary": "Replayed 76 saved events at eight times speed. Every event appeared in order on the desktop check.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/8"
+    ]
+  },
+  {
+    "id": "os-20261214055317-137",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:53:17Z",
+    "actor": "live-store",
+    "kind": "test",
+    "task": "B09",
+    "depends_on": [
+      "C08",
+      "C09"
+    ],
+    "to": "principal",
+    "source": "agent-reported",
+    "summary": "A local database accepted the saved feed, suppressed duplicate inserts and preserved order. Hosted streaming is untested.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/8"
+    ]
+  },
+  {
+    "id": "os-20261214055317-138",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:53:17Z",
+    "actor": "historical",
+    "kind": "outcome",
+    "task": "B02",
+    "depends_on": [],
+    "to": null,
+    "source": "agent-reported",
+    "summary": "A fresh public download matched the recorded digest and passed all twelve isolated tests.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/releases/tag/historical-data-preparation-v0.1.0-rc.1"
+    ]
+  },
+  {
+    "id": "os-20261214055317-139",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:53:17Z",
+    "actor": "principal",
+    "kind": "outcome",
+    "task": "B07",
+    "depends_on": [
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "C08",
+      "C09"
+    ],
+    "to": null,
+    "source": "agent-reported",
+    "summary": "The integrated synthetic suite passed 53 Python, 12 standalone and 10 local database checks.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/actions/runs/49221735566"
+    ]
+  },
+  {
+    "id": "os-20261214055317-140",
+    "version": "0.1.0",
+    "at": "2026-12-14T05:53:17Z",
+    "actor": "principal",
+    "kind": "correction",
+    "task": "B09",
+    "depends_on": [
+      "C08",
+      "C09"
+    ],
+    "to": null,
+    "source": "agent-reported",
+    "summary": "Fixed a workflow attempt label and made release publication history stable when a prerelease is promoted.",
+    "evidence": [
+      "https://github.com/tokunboelegbe/outcome-os/issues/8"
+    ]
+  }
+]

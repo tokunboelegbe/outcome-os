@@ -167,6 +167,70 @@ class AdapterTest(unittest.TestCase):
                 with self.assertRaises(Conflict):
                     resumed.observe(op, records[op])
 
+    def matched_pair(self, run, payment):
+        run.observe(STRIPE, dict(INPUT[STRIPE], payment_id=payment))
+        entry = dict(INPUT[BKPER], entry_id=payment + "-entry", payment_id=payment)
+        run.observe(BKPER, entry)
+        self.assertEqual(run.settlement(payment), "matched")
+        return entry
+
+    def test_conflicting_targets_survive_restore_without_holding_unrelated_pairs(self):
+        for i, (known, malformed, error) in enumerate([
+            (True, False, Conflict), (True, True, ValueError),
+            (False, True, ValueError), (False, False, LookupError),
+        ]):
+            with self.subTest(known=known, malformed=malformed):
+                a, b, c = (f"syn-{i}-{name}" for name in "abc")
+                first = self.matched_pair(self.runbook, a)
+                self.matched_pair(self.runbook, b)
+                self.matched_pair(self.runbook, c)
+                correction = dict(first, payment_id=b)
+                if not known:
+                    correction["entry_id"] = f"syn-new-{i}"
+                if malformed:
+                    correction["net_minor"] = -1
+                submit = self.runbook.observe if i % 2 == 0 else self.runbook.reconcile
+                with self.assertRaises(error):
+                    submit(BKPER, correction)
+                copy = sqlite3.connect(":memory:")
+                self.addCleanup(copy.close)
+                self.db.backup(copy)
+                restored = Rehearsal(copy, SHIPMENT, INPUT)
+                for run in (self.runbook, restored):
+                    self.assertEqual(run.settlement(a), "hold" if known else "matched")
+                    self.assertEqual(run.settlement(b), "hold")
+                    self.assertEqual(run.settlement(c), "matched")
+
+    def test_disputes_are_confined_to_granted_shipment_and_operation(self):
+        foreign = Rehearsal(self.db, "syn-foreign", INPUT)
+        first = self.matched_pair(self.runbook, "syn-a")
+        self.matched_pair(foreign, "syn-b")
+        self.matched_pair(self.runbook, "syn-c")
+        with self.assertRaises(Conflict):
+            self.runbook.observe(BKPER, dict(first, payment_id="syn-b"))
+        self.assertEqual(self.runbook.settlement("syn-a"), "hold")
+        self.assertEqual(foreign.settlement("syn-b"), "matched")
+        malformed = dict(first, entry_id="syn-new", net_minor=-1, payment_id="syn-c")
+        denied = Rehearsal(self.db, SHIPMENT, [STRIPE])
+        with self.assertRaises(PermissionError):
+            denied.observe(BKPER, malformed)
+        with self.assertRaises(ValueError):
+            self.runbook.observe("workspace.document", malformed)
+        with self.assertRaises(ValueError):
+            foreign.observe(BKPER, malformed)
+        self.assertEqual(self.runbook.settlement("syn-c"), "matched")
+
+    def test_rejected_posting_before_valid_pair_cannot_be_erased_by_redelivery(self):
+        # A known payment reference is enough to hold, even without a usable entry ID.
+        invalid = {"payment_id": PAYMENT_ID, "net_minor": "untrusted"}
+        for _ in range(2):
+            with self.assertRaises(ValueError):
+                self.runbook.observe(BKPER, invalid)
+        self.runbook.observe(STRIPE, INPUT[STRIPE])
+        self.runbook.observe(BKPER, INPUT[BKPER])
+        self.assertEqual(self.runbook.settlement(PAYMENT_ID), "hold")
+        self.assertNotIn("untrusted", " ".join(self.db.iterdump()))
+
     def test_no_autocommit(self):
         settings = [{"isolation_level": None}]
         if hasattr(sqlite3, "LEGACY_TRANSACTION_CONTROL"):

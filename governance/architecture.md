@@ -20,4 +20,16 @@ A small public GitHub inbox with private receipts supports asynchronous handoffs
 
 The [ruleset](default-ruleset.json) targets both the default branch and main, requires the GitHub Actions verify check, an independent approving reviewer, resolution of conversations and up-to-date branches, and blocks deletion and non-fast-forward updates. No bypass actors are configured. [Classic protection](main-protection.json) is a fallback for repositories without rulesets. These files describe intended controls. Verify actual enforcement through GitHub before merging.
 
-An authorized repository administrator can import the ruleset under Settings, Rules, Rulesets. Confirm active enforcement and set main as the default branch in Settings, General. Confirm the default ref, protection, review requirements and latest check. For a personal public repository, use issues and fork PRs first. A collaborator invitation grants substantially more access than public read. Require the owner's authorization and protected integration branches.
+For a new repository, an authorized administrator sets main as default under Settings, General and imports the ruleset under Settings, Rules, Rulesets. Keep any existing protections intact during the transition. Never disable protection to change the default. Confirm the default ref, protection, review requirements and latest check. For a personal public repository, use issues and fork PRs first. A collaborator invitation grants substantially more access than public read. Require the owner's authorization and protected integration branches.
+
+
+### Read-only settings check
+
+Use a trusted checkout with GitHub CLI configured for read access. Supply the independently verified read-only participant login in PARTICIPANT. Keep the output private.
+
+```sh
+git ls-remote --symref https://github.com/tokunboelegbe/outcome-os.git HEAD
+python3 -I tools/check_governance.py tokunboelegbe/outcome-os 1495863706 "$PARTICIPANT"
+```
+
+Require refs/heads/main, the correct public repository ID, verified effective controls and the expected read-only role. A nonzero exit requires investigation. The check reads the named branch separately when another branch is the default. It compares active applicable rules with their ruleset details, including an explicit empty bypass list. It also recognizes classic protection with administrator enforcement and the GitHub Actions app pinned. Hidden settings, custom branch patterns, exclusions or incomplete data may require separate administrator inspection. Read permission alone cannot establish invitation status or consumer success. This is a point-in-time observation. Verify the actual PR, latest SHA, approvals, checks and protected merge separately. Never run with administrative credentials from a candidate checkout.

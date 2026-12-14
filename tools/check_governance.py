@@ -64,10 +64,34 @@ def detail_rules(data, ident, branch, default):
     return rules
 
 
-def ruleset_ok(read, branch, default):
+def observed_controls(ident, matches):
+    """Report corroborated fields only. A missing observation stays unknown."""
+    review = obj(matches.get("pull_request"))
+    checks = obj(matches.get("required_status_checks"))
+    count = review.get("required_approving_review_count")
+    values = checks.get("required_status_checks")
+
+    def flag(value):
+        return value if type(value) is bool else None
+
+    return {
+        "id": ident,
+        "blocks_deletion": True if "deletion" in matches else None,
+        "blocks_force_push": True if "non_fast_forward" in matches else None,
+        "approvals": count if type(count) is int and count >= 0 else None,
+        "dismiss_stale": flag(review.get("dismiss_stale_reviews_on_push")),
+        "last_push_approval": flag(review.get("require_last_push_approval")),
+        "resolve_threads": flag(review.get("required_review_thread_resolution")),
+        "verify_from_actions": requires_verify(values, "integration_id") if isinstance(values, list) else None,
+        "strict": flag(checks.get("strict_required_status_checks_policy")),
+    }
+
+
+def ruleset_ok(read, branch, default, report):
     """Only count active, applicable rules with positively verified no-bypass settings."""
     accepted = set()
     trusted = {}
+    observed = {}
     for page in range(1, 11):
         suffix = "" if page == 1 else f"&page={page}"
         rules = read(f"/rules/branches/{branch}?per_page=100{suffix}")
@@ -88,6 +112,8 @@ def ruleset_ok(read, branch, default):
                 continue
             kind = rule.get("type")
             params = obj(rule.get("parameters"))
+            if kind in ("pull_request", "required_status_checks", "non_fast_forward", "deletion"):
+                observed.setdefault(ident, {})[kind] = params
             if kind in ("non_fast_forward", "deletion"):
                 accepted.add(kind)
             elif kind == "pull_request" and requires_review(params, "dismiss_stale_reviews_on_push"):
@@ -97,18 +123,24 @@ def ruleset_ok(read, branch, default):
                 if requires_verify(params.get("required_status_checks"), "integration_id"):
                     accepted.add(kind)
         if len(rules) < 100:
+            if report is not None:
+                report["main_rulesets"] = [
+                    observed_controls(key, observed[key]) for key in sorted(observed)
+                ]
             return len(accepted) == 4
     return False
 
 
-def protection(read, name, personal, default=True):
+def protection(read, name, personal, default=True, report=None):
     branch = quote(name, safe="")
     info = obj(read(f"/branches/{branch}"))
     if info.get("name") != name or type(info.get("protected")) is not bool:
         return "unknown"
+    if report is not None:
+        report["main_protected"] = info["protected"]
     if not info["protected"]:
         return "unprotected"
-    if ruleset_ok(read, branch, default):
+    if ruleset_ok(read, branch, default, report):
         return "ruleset"
     if classic_ok(obj(read(f"/branches/{branch}/protection")), personal):
         return "classic"
@@ -120,7 +152,8 @@ def audit(repo, expected_id, participant, fetch=get):
         return fetch(f"repos/{repo}{suffix}")
 
     result = dict(passed=False, repository_verified=False, default_is_main=None,
-                  main="unknown", default="unknown", permission="unknown")
+                  main="unknown", default="unknown", permission="unknown",
+                  main_protected=None, main_rulesets=[])
     metadata = obj(read(""))
     name = metadata.get("default_branch")
     if (type(metadata.get("id")) is not int or metadata["id"] != expected_id
@@ -130,7 +163,7 @@ def audit(repo, expected_id, participant, fetch=get):
         return result
     result.update(repository_verified=True, default_is_main=name == "main")
     personal = obj(metadata.get("owner")).get("type") == "User"
-    result["main"] = protection(read, "main", personal, name == "main")
+    result["main"] = protection(read, "main", personal, name == "main", report=result)
     result["default"] = result["main"] if name == "main" else protection(read, name, personal)
     access = obj(read(f"/collaborators/{participant}/permission"))
     permission = access.get("permission")

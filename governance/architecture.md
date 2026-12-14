@@ -33,3 +33,11 @@ python3 -I tools/check_governance.py tokunboelegbe/outcome-os 1495863706 "$PARTI
 ```
 
 Require refs/heads/main, the correct public repository ID, verified effective controls and the expected read-only role. A nonzero exit requires investigation. The check reads the named branch separately when another branch is the default. It compares active applicable rules with their ruleset details, including an explicit empty bypass list. It also recognizes classic protection with administrator enforcement and the GitHub Actions app pinned. Hidden settings, custom branch patterns, exclusions or incomplete data may require separate administrator inspection. Read permission alone cannot establish invitation status or consumer success. This is a point-in-time observation. Verify the actual PR, latest SHA, approvals, checks and protected merge separately. Never run with administrative credentials from a candidate checkout.
+
+#### Reading a partial result
+
+`main_protected` is GitHub's branch-level signal. `main_rulesets` lists observed controls by numeric ruleset ID. The checker compares effective rules to active no-bypass details and emits only matched fields. Unknown or uncorroborated values stay null or absent. An incomplete rules page suppresses the ruleset summary. A classic-only protection may have an empty list. A passing `verify` job, a protected branch and permission to review are distinct observations.
+
+The original `passed` decision is deliberately stricter. It still requires the complete branch policy and a **read-only** participant. For an invited reviewer with write access, use the observed permission separately and check collaborator membership, role flags and the requested review on GitHub. Do not treat a nonzero exit for that role as proof of a failed invitation or absent branch protection. The read-only audit grants no permission to downgrade an invited reviewer or bypass policy. Never infer an approved review from a requested one.
+
+Confirm the pull request targets the protected branch. Compare its current head with the exact GitHub Actions check and verify what actually blocks integration. A stacked request targeting another branch may have different controls. Preserve the evidence for each revision and require independent review after any new push.

@@ -115,6 +115,42 @@ class GovernanceTests(unittest.TestCase):
         detail["rules"][-1]["parameters"]["required_status_checks"][0]["integration_id"] = -1
         self.assertFalse(self.run_check()["passed"])
 
+    def test_enforced_subset_is_visible_without_granting_full_pass(self):
+        rules = self.data["/rulesets/7"]["rules"]
+        effective = self.data["/rules/branches/main?per_page=100"]
+        self.data["/rulesets/7"]["conditions"]["ref_name"]["include"] = ["~DEFAULT_BRANCH"]
+        for group in (rules, effective):
+            review = next(rule["parameters"] for rule in group if rule["type"] == "pull_request")
+            review.update(require_last_push_approval=False, required_review_thread_resolution=False)
+        report = self.run_check()
+        self.assertTrue(report["main_protected"])
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["main"], "unverified")
+        self.assertEqual(report["main_rulesets"], [{
+            "id": 7, "blocks_deletion": True, "blocks_force_push": True,
+            "approvals": 1, "dismiss_stale": True, "last_push_approval": False,
+            "resolve_threads": False, "verify_from_actions": True, "strict": True
+        }])
+
+    def test_do_not_report_unproven_details(self):
+        ruleset = self.data["/rulesets/7"]
+        ruleset["rules"][-1]["parameters"]["required_status_checks"][0]["integration_id"] = -1
+        report = self.run_check()
+        self.assertIsNone(report["main_rulesets"][0]["verify_from_actions"])
+        self.assertFalse(report["passed"])
+        del ruleset["bypass_actors"]
+        self.assertEqual(self.run_check()["main_rulesets"], [])
+        self.assertTrue(self.run_check()["main_protected"])
+        del self.data["/branches/main"]
+        self.assertIsNone(self.run_check()["main_protected"])
+
+    def test_incomplete_paging_does_not_emit_partial_evidence(self):
+        rules = self.data["/rules/branches/main?per_page=100"]
+        rules.extend([{}] * (100 - len(rules)))
+        report = self.run_check()
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["main_rulesets"], [])
+
     def test_classic_policy(self):
         self.data["/rules/branches/main?per_page=100"] = []
         classic = policy("main-protection.json")

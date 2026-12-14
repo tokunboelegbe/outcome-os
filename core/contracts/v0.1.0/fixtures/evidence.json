@@ -1,0 +1,10 @@
+{
+  "schema_version": "0.1.0",
+  "evidence_id": "syn-evidence-001",
+  "source_ref": "syn-invoice-001",
+  "sha256": "5422689d29b0778f04bbb2fc909f22e81cac3be2213d84e875c910eed4ecf3c0",
+  "field_path": "line:2/shipment_id",
+  "observed_at": "2026-01-01T00:00:00Z",
+  "verification_state": "verified",
+  "scope": "synthetic"
+}

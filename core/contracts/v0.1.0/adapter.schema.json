@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://outcome-os.example/v0.1.0/adapter.schema.json",
+  "title": "Outcome OS adapter 0.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "adapter_id",
+    "supported_operations",
+    "auth_flow",
+    "mode",
+    "operation",
+    "input_validated",
+    "idempotency_key",
+    "status",
+    "reconciliation_required",
+    "evidence_refs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "adapter_id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+    },
+    "supported_operations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 128,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+      },
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 128
+    },
+    "auth_flow": {
+      "enum": [
+        "mock",
+        "oauth2"
+      ]
+    },
+    "mode": {
+      "const": "sandbox"
+    },
+    "operation": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+    },
+    "input_validated": {
+      "type": "boolean"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+    },
+    "status": {
+      "enum": [
+        "succeeded",
+        "failed",
+        "ambiguous",
+        "reconciled",
+        "denied"
+      ]
+    },
+    "reconciliation_required": {
+      "type": "boolean"
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 128,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+      },
+      "uniqueItems": true,
+      "minItems": 0,
+      "maxItems": 128
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "succeeded",
+              "reconciled"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input_validated": {
+            "const": true
+          },
+          "evidence_refs": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "ambiguous"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input_validated": {
+            "const": true
+          },
+          "reconciliation_required": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "succeeded",
+              "reconciled",
+              "failed",
+              "denied"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reconciliation_required": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
+}

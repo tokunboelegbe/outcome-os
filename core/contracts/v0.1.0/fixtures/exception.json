@@ -1,0 +1,13 @@
+{
+  "schema_version": "0.1.0",
+  "exception_id": "syn-exception-001",
+  "entity_id": "syn-shipment-001",
+  "capability_id": "intake.validate",
+  "capability_version": "0.1.0",
+  "reason": "Missing packing list",
+  "severity": "high",
+  "evidence_refs": ["syn-evidence-001"],
+  "recovery_attempts": 0,
+  "missing_authorization": [],
+  "next_action": "Keep shipment blocked until the missing document is verified."
+}

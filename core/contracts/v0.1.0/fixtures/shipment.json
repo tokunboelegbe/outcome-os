@@ -1,0 +1,13 @@
+{
+  "schema_version": "0.1.0",
+  "shipment_id": "syn-shipment-001",
+  "customer_ref": "syn-customer-001",
+  "source_channel": "web",
+  "document_refs": ["syn-invoice-001"],
+  "status": "intake",
+  "jurisdiction": "GB",
+  "port": "GBTIL",
+  "deadlines": [],
+  "evidence_refs": ["syn-evidence-001"],
+  "config_version": "0.1.0"
+}

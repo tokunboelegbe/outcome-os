@@ -97,15 +97,23 @@
 
     <section id="install">
       <h2>Run the sample</h2>
-      <p>The Historical Data Preparation Skill works independently of the rest of Outcome OS. Use Linux, Python 3.11 or later and a local filesystem that supports atomic renames without replacement. See the skill README for exact requirements.</p>
-      <details>
-        <summary>Install from the standalone archive</summary>
-        <p>Put the archive in a trusted, otherwise empty directory. Compare its SHA-256 with the digest from a trusted release record. Stop if the digest is unavailable or different.</p>
-        <pre>sha256sum historical-data-preparation-0.1.0.zip</pre>
-        <p>Only after the digest matches, extract the folder and check the package.</p>
-        <pre>python3 -I -S -m zipfile -e historical-data-preparation-0.1.0.zip . &amp;&amp;
-cd historical-data-preparation &amp;&amp;
+      <p>Try the <a href="https://github.com/tokunboelegbe/outcome-os/releases/tag/historical-data-preparation-v0.1.0-rc.1">Historical Data Preparation prerelease</a> on synthetic files. You need Linux, Python 3.11 or newer, curl and a local filesystem supporting <code>renameat2</code>. After the download, the skill runs offline.</p>
+      <h3>Download and check the public ZIP</h3>
+      <p>Start in an empty, trusted directory. This saves the <a href="https://github.com/tokunboelegbe/outcome-os/archive/b429eb420a23fa15e0b8fd806b7a360ae2c1df6d.zip">pinned commit ZIP</a> as <code>component.zip</code> and verifies it before extraction. Stop if the checksum differs. GitHub’s automatic tag archives have different checksums and paths.</p>
+      <div class="snippet">
+        <button class="copy" hidden>Copy</button>
+        <pre id="public-install">set -eu
+commit=b429eb420a23fa15e0b8fd806b7a360ae2c1df6d
+curl -fLsS "https://github.com/tokunboelegbe/outcome-os/archive/$commit.zip" -o component.zip
+echo '87098f4d6cb8fef6980667a652faf23d81cb45173d82c7ac858c2ddf6de91fcc  component.zip' | sha256sum -c -
+python3 -I -S -m zipfile -e component.zip .
+cd "outcome-os-$commit/skills/historical-data-preparation"
 python3 -I -S -m unittest discover -s tests -v</pre>
+      </div>
+      <p>Expect 12 passing tests for this candidate. Keep the same terminal open to run the example below.</p>
+      <details>
+        <summary>Using a locally built ZIP instead?</summary>
+        <p>The framework builder produces <code>historical-data-preparation-0.1.0.zip</code>. Compare its <code>sha256sum</code> with the trusted digest for that exact build. After a match, extract it in a fresh directory and open <code>historical-data-preparation/</code>. The public ZIP checksum above applies only to the GitHub download.</p>
       </details>
       <div class="options" hidden>
         <button aria-pressed="true" aria-controls="agent">With an agent</button>
@@ -143,7 +151,7 @@ cat "$run/report/report.md"</pre>
         <div><dt>Fields</dt><dd>Inspect <code>records.jsonl</code> for field evidence. An earlier decision can be wrong. Require independent evidence before accepting it.</dd></div>
         <div><dt>Exceptions</dt><dd>Open <code>issues.jsonl</code> to investigate missing or conflicting values. Keep disputed facts unresolved until the evidence supports a correction.</dd></div>
       </dl>
-      <p>Before using a private export, agree on access, retention and location with its owner. Switch to the private procedure in the skill README. Never publish reports or use real records as public fixtures.</p>
+      <p>Use this prerelease for synthetic evaluation only. It skips blank JSONL lines before checking the 1 MiB line limit. Before any private evaluation, obtain owner authorization, confirm retention rules and check that the selected build enforces the required limits. Keep private reports and records out of public fixtures.</p>
     </section>
 
     <section id="lovable">

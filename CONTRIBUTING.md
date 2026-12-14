@@ -16,3 +16,9 @@ Use a semantic component tag and exact reviewed commit. Distinguish prerelease e
 Rebuild the standalone distribution with `python3 tools/package_skill.py /existing/empty/directory --ref FULL_SHA` at a reviewed builder revision. Compare all files, not archive timestamps. On a defect, publish a warning and fixed version, keep the historical checksum and suspend affected use. Restore a previous reviewed build and compare outputs in a fresh directory. A completed external transaction requires separately authorized reconciliation or compensation.
 
 By submitting work, confirm you have rights to contribute it under the project's Apache-2.0 license. Keep third-party notices and identify modified third-party code.
+
+## Independent verification
+
+The [capability register](governance/capabilities.json) is a proposal surface. Production consumes an owner-approved, immutable copy outside the repository. Require separate approval of changes to criteria, signer enrollment, evidence collectors and the verifier. Never derive that approval from a PR that also supplies the implementation. Keep release credentials off candidate runners. Only a protected controller may read the [signed decision history](core/verification/), authorize a promotion and publish its verified status. Reject absent, stale or revoked decisions. Do not equate an observation or a green PR with acceptance. No trusted release controller is provisioned by this checkout.
+
+Before merging, the administrator must enforce independent review for the default branch and all integration branches, disable bypasses, and restrict release/tag updates and status reporting to authorized identities outside the implementation. Test denial from the implementer's actual account. Until this is proven, leave the affected release gate closed. A candidate may request a policy review but cannot enroll itself.

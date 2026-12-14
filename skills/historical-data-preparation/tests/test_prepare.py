@@ -144,6 +144,38 @@ class Preparation(unittest.TestCase):
         self.assertEqual([r["entity_id"] for r in rows(new / "records.jsonl")], ["A", "B"])
         self.assertEqual(rows(new / "issues.jsonl"), [])
 
+    def test_jsonl_line_budget_applies_before_skipping_whitespace(self):
+        limit = 1024 * 1024
+        row = b'{"entity_id":"EX1","name":"Example"}\n'
+        test = self.root / "input.jsonl"
+        # Keep the physical row number even when valid whitespace is skipped.
+        test.write_bytes(b" " * (limit - 1) + b"\n" + row)
+        self.invoke()
+        field = rows(self.out / "records.jsonl")[0]["fields"]["name"]
+        self.assertEqual(field["evidence"][0]["row"], 2)
+        for i, oversized in enumerate((
+            b" " * (limit + 1) + b"\n",
+            b" " * limit + b"\n",
+            b"\xef\xbb\xbf" + b" " * (limit - 3) + b"\n",
+            "\u2003".encode() * (limit // 3 + 1) + b"\n",
+            b" " * limit + row,
+        )):
+            with self.subTest(case=i):
+                test.write_bytes(oversized + row)
+                out = self.base / f"rejected-{i}"
+                self.invoke(output=out, status=1)
+                self.assertEqual(rows(out / "records.jsonl"), [])
+                self.assertEqual(rows(out / "issues.jsonl")[0]["code"], "invalid_source")
+
+    def test_jsonl_line_budget_also_applies_to_review_ledgers(self):
+        (self.root / "input.csv").write_text("entity_id,name\nEX1,Example\n")
+        self.invoke()
+        ledger = self.ledger(rows(self.out / "records.jsonl")[0])
+        ledger.write_bytes(b" " * (1024 * 1024 + 1) + b"\n" + ledger.read_bytes())
+        out = self.base / "refused"
+        self.invoke("--review-ledger", ledger, output=out, status=2)
+        self.assertFalse(out.exists())
+
     def test_malformed_sources(self):
         samples = {
             "duplicate.csv": b"entity_id,name,name\nA,B,C\n",

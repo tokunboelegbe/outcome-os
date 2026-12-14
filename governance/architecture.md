@@ -20,4 +20,24 @@ A small public GitHub inbox with private receipts supports asynchronous handoffs
 
 The [ruleset](default-ruleset.json) targets both the default branch and main, requires the GitHub Actions verify check, an independent approving reviewer, resolution of conversations and up-to-date branches, and blocks deletion and non-fast-forward updates. No bypass actors are configured. [Classic protection](main-protection.json) is a fallback for repositories without rulesets. These files describe intended controls. Verify actual enforcement through GitHub before merging.
 
-An authorized repository administrator can import the ruleset under Settings, Rules, Rulesets. Confirm active enforcement and set main as the default branch in Settings, General. Confirm the default ref, protection, review requirements and latest check. For a personal public repository, use issues and fork PRs first. A collaborator invitation grants substantially more access than public read. Require the owner's authorization and protected integration branches.
+For a new repository, an authorized administrator sets main as default under Settings, General and imports the ruleset under Settings, Rules, Rulesets. Keep any existing protections intact during the transition. Never disable protection to change the default. Confirm the default ref, protection, review requirements and latest check. For a personal public repository, use issues and fork PRs first. A collaborator invitation grants substantially more access than public read. Require the owner's authorization and protected integration branches.
+
+
+### Read-only settings check
+
+Use a trusted checkout with GitHub CLI configured for read access. Supply the independently verified read-only participant login in PARTICIPANT. Keep the output private.
+
+```sh
+git ls-remote --symref https://github.com/tokunboelegbe/outcome-os.git HEAD
+python3 -I tools/check_governance.py tokunboelegbe/outcome-os 1495863706 "$PARTICIPANT"
+```
+
+Require refs/heads/main, the correct public repository ID, verified effective controls and the expected read-only role. A nonzero exit requires investigation. The check reads the named branch separately when another branch is the default. It compares active applicable rules with their ruleset details, including an explicit empty bypass list. It also recognizes classic protection with administrator enforcement and the GitHub Actions app pinned. Hidden settings, custom branch patterns, exclusions or incomplete data may require separate administrator inspection. Read permission alone cannot establish invitation status or consumer success. This is a point-in-time observation. Verify the actual PR, latest SHA, approvals, checks and protected merge separately. Never run with administrative credentials from a candidate checkout.
+
+#### Reading a partial result
+
+`main_protected` is GitHub's branch-level signal. `main_rulesets` lists observed controls by numeric ruleset ID. The checker compares effective rules to active no-bypass details and emits only matched fields. Unknown or uncorroborated values stay null or absent. An incomplete rules page suppresses the ruleset summary. A classic-only protection may have an empty list. A passing `verify` job, a protected branch and permission to review are distinct observations.
+
+The original `passed` decision is deliberately stricter. It still requires the complete branch policy and a **read-only** participant. For an invited reviewer with write access, use the observed permission separately and check collaborator membership, role flags and the requested review on GitHub. Do not treat a nonzero exit for that role as proof of a failed invitation or absent branch protection. The read-only audit grants no permission to downgrade an invited reviewer or bypass policy. Never infer an approved review from a requested one.
+
+Confirm the pull request targets the protected branch. Compare its current head with the exact GitHub Actions check and verify what actually blocks integration. A stacked request targeting another branch may have different controls. Preserve the evidence for each revision and require independent review after any new push.

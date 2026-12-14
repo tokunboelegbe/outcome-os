@@ -96,6 +96,9 @@ class Session:
         elif self.state != "ready":
             return _error(-32002, "Initialization required", ref)
         elif method == "tools/list":
+            # This server returns one complete page and never issues a cursor.
+            if params.keys() - {"_meta"}:
+                return _error(-32602, "Invalid params", ref)
             result = {"tools": [_tool(name) for name in self._visible]}
         elif method == "tools/call":
             name = params.get("name")

@@ -36,6 +36,8 @@ test("Synthetic ingestion and durable recovery using PostgreSQL with simulated A
     alter default privileges in schema public grant all on functions to anon, authenticated;
   `);
   await db.exec(migration);
+  // Minimal PostgreSQL setups need no Supabase service_role.
+  await db.exec(await load("../supabase/migrations/20261214000300_intake_grants.sql"));
   const login = async (id, claims = { is_anonymous: false }) => {
     await db.exec("reset role");
     await db.query("select set_config('fixture.uid',$1,false), set_config('fixture.jwt',$2,false)",
@@ -80,6 +82,14 @@ test("Synthetic ingestion and durable recovery using PostgreSQL with simulated A
       ...expected, source_channel: "import", document_refs: [], status: "blocked",
       shipment_id: "syn-shipment-002", evidence_refs: ["syn-evidence-002"]
     });
+    // Check actual RPC receipts against the public customs fixture. A missing
+    // intake and a packing list cannot share one piece of evidence.
+    const customs = JSON.parse(await load("../../../industries/uk-customs/fixtures/rehearsal.json"));
+    const refs = [...first.shipment.evidence_refs, ...missing.shipment.evidence_refs,
+                  ...customs.shipment.evidence_refs];
+    assert.equal(new Set(refs).size, refs.length, "cross-package evidence ID collision");
+    assert.deepEqual(customs.evidence.map(record => record.evidence_id),
+                     customs.shipment.evidence_refs);
   });
   await t.test("blocks forged identity, arbitrary payload, overwrites and deletion", async () => {
     await assert.rejects(rpc("unknown"), {code:"22023"});

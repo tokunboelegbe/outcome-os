@@ -1,0 +1,119 @@
+{
+  "/about": {
+    "title": "About Tokunbo Elegbe: Entrepreneur & Technology Evangelist",
+    "headings": [
+      "Based in San Francisco, bridging global founders to America.",
+      "How Tokunbo Builds"
+    ]
+  },
+  "/audit-unlisted-example-page": {
+    "title": "Page Not Found | Tokunbo Elegbe",
+    "headings": [
+      "404"
+    ]
+  },
+  "/book": {
+    "title": "Book a Meeting | Tokunbo Elegbe",
+    "headings": [
+      "Book a meeting."
+    ]
+  },
+  "/coffee": {
+    "title": "Coffee in SF with Tokunbo Elegbe",
+    "headings": [
+      "Let's grab coffee in SF.",
+      "Coffee in the Marina.",
+      "Some of the best meetings happen outside.",
+      "Keep it simple."
+    ]
+  },
+  "/contact": {
+    "title": "Contact Tokunbo Elegbe: Partnerships & Enquiries",
+    "headings": [
+      "Let's talk business.",
+      "Follow My Journey"
+    ]
+  },
+  "/": {
+    "title": "Tokunbo Elegbe: Technology Evangelist & Serial Entrepreneur",
+    "headings": [
+      "Tokunbo Elegbe.",
+      "Connecting industries through technology and hands-on execution.",
+      "Industries & Ventures",
+      "Writing & Thought Leadership",
+      "Stay Connected",
+      "Have a project or partnership in mind?"
+    ]
+  },
+  "/outcomeengineering": {
+    "title": "Outcome Engineering: Organizations That Improve | Tokunbo Elegbe",
+    "headings": [
+      "Build an organization that gets better at achieving results.",
+      "Start in three steps",
+      "From one task to a whole organization",
+      "Outcome Engineering in 90 seconds",
+      "See the difference",
+      "Four steps, in plain words",
+      "Who does what",
+      "Tell us how it went",
+      "The details, if you want them"
+    ]
+  },
+  "/privacy": {
+    "title": "Privacy Policy | Tokunbo Elegbe",
+    "headings": [
+      "Privacy Policy",
+      "Information We Collect",
+      "How We Use Your Information",
+      "Cookies",
+      "Security",
+      "Contact",
+      "SMS Communications"
+    ]
+  },
+  "/terms": {
+    "title": "Terms & Conditions | Tokunbo Elegbe",
+    "headings": [
+      "Terms & Conditions",
+      "Use of This Website",
+      "Enquiries & Communications",
+      "Limitation of Liability",
+      "SMS Terms of Service",
+      "Changes to These Terms"
+    ]
+  },
+  "/v40/extended": {
+    "title": "V40: Extended. A San Francisco Weekend",
+    "headings": [
+      "Make San Francisco your weekend.",
+      "Welcome to My San Francisco",
+      "Four days, intentionally curated.",
+      "Mayor's Notes",
+      "Who should join us?",
+      "First Time in San Francisco?",
+      "Everything you need, handled.",
+      "Thursday through Monday.",
+      "Tokunbo's Favorites",
+      "A few details.",
+      "Thinking about joining us?"
+    ]
+  },
+  "/v40": {
+    "title": "V40: Private Release. Save the Date",
+    "headings": [
+      "V40",
+      "Making a Weekend of It?"
+    ]
+  },
+  "/ventures": {
+    "title": "Ventures: Tokunbo Elegbe's Business Portfolio",
+    "headings": [
+      "Five sectors, each built to solve a specific problem.",
+      "Real Estate",
+      "Supply Chain & Logistics",
+      "Hospitality & Food",
+      "Automotive Services",
+      "Technology"
+    ]
+  }
+}

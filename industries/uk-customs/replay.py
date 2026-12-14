@@ -6,7 +6,13 @@ from pathlib import Path
 
 from core.contracts import ContractError, validate, validate_shipment
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
+CONFIG_VERSION = "0.1.0"
+# Trust the reviewed package revision separately from any submitted case.
+# This pin binds the ordered evidence records, timestamps and source digests.
+REVIEWED_EVIDENCE_SHA256 = "43849b046841107e2fc8cc495294f0a93196f3f2a18e242d616cc685b8081bfc"
+SOURCE_DIR = Path(__file__).with_name("fixtures") / "sources"
+ORIGINALS = {"syn-packing-002", "syn-invoice-002", "syn-bill-001", "syn-review-source-002"}
 REQUIRED = {"invoice", "packing_list", "bill_of_lading"}
 COMMON = {"kind", "ref", "evidence", "shipment_id", "customer_ref", "packages", "gross_grams"}
 VALUES = {"goods_units", "currency"}
@@ -24,9 +30,27 @@ def units(number, minimum=0):
     return type(number) is int and minimum <= number <= 1_000_000_000
 
 
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
 def digest(value):
-    canonical = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    return hashlib.sha256(canonical.encode()).hexdigest()
+    return hashlib.sha256(canonical(value)).hexdigest()
+
+
+def matches_original(ref, value):
+    """Resolve only trusted package filenames and compare exact source bytes."""
+    if ref not in ORIGINALS:
+        return False
+    source = SOURCE_DIR / (ref + ".json")
+    expected = canonical(value)
+    try:
+        if SOURCE_DIR.is_symlink() or source.is_symlink() or not source.is_file():
+            return False
+        with source.open("rb") as stream:
+            return stream.read(len(expected) + 1) == expected
+    except OSError:
+        return False
 
 
 def bound_evidence(case):
@@ -34,6 +58,8 @@ def bound_evidence(case):
     try:
         validate_shipment(case["shipment"], case["evidence"])
     except ContractError:
+        return False
+    if digest(case["evidence"]) != REVIEWED_EVIDENCE_SHA256:
         return False
     sources = {doc["evidence"]: (doc["ref"], "document", {"document": doc})
                for doc in case["documents"]}
@@ -46,7 +72,8 @@ def bound_evidence(case):
         ref, field, value = sources[item["evidence_id"]]
         if (item["scope"] != "synthetic" or item["verification_state"] != "verified"
                 or item["source_ref"] != ref or item["field_path"] != field
-                or item["sha256"] != digest(value)):
+                or item["sha256"] != digest(value)
+                or not matches_original(ref, value)):
             return False
     return True
 
@@ -137,7 +164,7 @@ def assess(case):
     except ContractError:
         return hold("invalid_shipment")
     if (shipment["jurisdiction"] != "GB" or shipment["port"] != "GBTIL"
-            or shipment["config_version"] != VERSION or shipment["status"] != "intake"
+            or shipment["config_version"] != CONFIG_VERSION or shipment["status"] != "intake"
             or shipment["deadlines"]):
         return hold("unsupported_scope")
     identifiers = [

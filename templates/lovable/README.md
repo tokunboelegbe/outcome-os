@@ -14,13 +14,13 @@ npm ci --ignore-scripts --no-fund
 npm test
 ```
 
-The test uses [PGlite](https://pglite.dev/) 0.6.3 (Apache-2.0, development only) to run the migration in a disposable local PostgreSQL database. It simulates Auth claims and compares a receipt to the shared contract fixture. Successful checks include role denials, owner separation, failed transaction rollback, replay after restart, and restoration into a new database from a snapshot. No hosted account is contacted during the tests. Dependency installation downloads the locked test package.
+The test uses [PGlite](https://pglite.dev/) 0.6.3 (Apache-2.0, development only) to run the migrations in a disposable local PostgreSQL database. It simulates Auth claims and compares a receipt to the shared contract fixture. Successful checks include role denials, owner separation, failed transaction rollback, replay after restart, and restoration into a new database from a snapshot. No hosted account is contacted during the tests. Dependency installation downloads the locked test package.
 
 ## Connect a disposable Lovable sandbox
 
 1. With the project owner's permission, identify the current hosting region, active branch, backend, authentication, migrations, integrations and release process. Keep this inventory private. Create an isolated test copy with no production keys, webhooks or customer records. A branch alone does not isolate a database. Confirm the test database identifier before migration. Preserve the existing site.
 2. Prefer the app's existing backend type. For a fresh sandbox, select Lovable's built-in backend or an isolated Supabase project. Confirm that Supabase Auth helpers, a signed-in browser client, row level security and the public schema RPC endpoint are available. Never use service-role credentials in a browser. Review [platform boundaries](research.md) before connecting anything.
-3. Apply [the migration](supabase/migrations/20261214000100_outcome_sandbox.sql) once via the sandbox owner's reviewed migration process. For a Supabase CLI layout, copy into the app's `supabase/migrations/` in sequence, adjusting the migration timestamp before first use for ordering. For a different layout, review and port the SQL with the app's normal tooling. Stop if existing names, permissions, default grants or policies conflict. Regenerate private application types.
+3. For a new sandbox, apply the [initial setup](supabase/migrations/20261214000100_outcome_sandbox.sql) followed by the [privilege repair](supabase/migrations/20261214000300_intake_grants.sql) via the sandbox owner's reviewed migration process. For an existing v1 install, apply only the repair. For a Supabase CLI layout, copy into the app's `supabase/migrations/` in sequence, adjusting the migration timestamp before first use for ordering. For a different layout, review and port the SQL with the app's normal tooling. Stop if existing names, permissions, default grants or policies conflict. Regenerate private application types.
 4. Create two permanent test users. The database owner must enroll each permitted test user directly in `public.outcome_sandbox_members_v1(user_id)` using the UUID from Auth. No self-enrollment path is supplied. Removing the membership denies further reads and inserts, including for already issued sessions. Retain or dispose of previous test receipts under the sandbox retention policy. Never commit test identities, JWTs or user lists.
 5. Copy [sandbox.mjs](sandbox.mjs) into the sandbox app. Import it in a signed-in client page. Pass the existing Supabase browser client. Use an explicit button click and display the three result fields as plain text. Disable the button while pending. Never use values from an untrusted document as instructions.
 
@@ -32,6 +32,22 @@ async function onTryCase(supabase) {
   return [receipt.result, receipt.shipment.shipment_id, receipt.shipment.status];
 }
 ```
+
+### Privilege repair and upgrades
+
+A broad default grant previously allowed a privileged service role to read or change intake tables even with row level security enabled. The initial setup removes direct service grants before committing. The forward migration also repairs earlier installations, including stale column permissions. It preserves the receipts, enrollment data, policies and unrelated project defaults. The service role is optional. No new role or credential is created.
+
+Before upgrading, isolate the sandbox and verify a backup. Use its migration owner. Keep client and service access disabled until both the migration and effective permission checks pass. If the migration raises SQLSTATE 42501, the transaction rolls back and prior grants can remain in place. Have the project owner resolve unexpected role inheritance or ownership, or move the test into a separate project. Reapply the repair and retest. Do not restore old broad grants as a rollback. Repeat the permission checks after database restores and subsequent role or schema changes.
+
+Verify privileges with the database owner's administrative tools. The effective permissions for the API roles on the two intake tables and intake RPC should match this matrix. No service key belongs in a browser.
+
+| Role | Enrollment table | Intake table | Intake RPC |
+| --- | --- | --- | --- |
+| `anon` | None | None | None |
+| `authenticated` | Select under row policy | Select under row policy and insert only `case_id` and `channel` | Execute as caller |
+| `service_role`, if present | None | None | None |
+
+The local grant test simulates broad defaults, checks table and column privileges, challenges the service role directly, reapplies the repair, replays an existing receipt and rejects residual inherited access. Hosted permissions still require independent verification.
 
 ### Suggested Lovable prompt after owner setup
 

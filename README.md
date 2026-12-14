@@ -51,3 +51,7 @@ python3 -m industries.uk-customs.replay
 ```
 
 Read the [architecture](governance/architecture.md), [security policy](SECURITY.md), [evidence ledger](evaluations/initial.md), [contribution guide](CONTRIBUTING.md) and [agent instructions](AGENTS.md). Project license is [Apache-2.0](LICENSE). Provider services and accounts remain subject to their own terms.
+
+## What has been verified
+
+Open [Building Outcome OS — Live](https://tokunboelegbe.com/building-outcome-os) to replay public activity. The [independent audit](evaluations/audit/) distinguishes anonymous visitor results from earlier draft tests and offline simulations. Review the [capability register](governance/capabilities.json), [six-stage verification gate](core/verification/) and [governance checks](governance/architecture.md). A verified GitHub event describes the referenced public fact only.

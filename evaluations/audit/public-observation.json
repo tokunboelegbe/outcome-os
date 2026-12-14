@@ -1,0 +1,193 @@
+{
+  "schema": "outcome-os/site-audit/1",
+  "scope": "Independent anonymous observation. No signer enrollment or beneficiary acceptance inferred.",
+  "transport": "Chromium + operating-system TLS-verified public GETs. Separate direct Chrome navigation and interaction on the same domain.",
+  "sha256": {
+    "view.js": "f8230a326e2ea7bfa3916e2f2ebc097bed38390755b847f9fee841f63501d6e2",
+    "source.js": "1c0cc62f37aba8482d812cf5e9bd87ba2fb855aea2a1810769a3bfc644e77ee8",
+    "view.css": "973602f03be6f78ecd5b6b0b40a9048dff6af5ed4c0c14212837fae64c65a5c8",
+    "events.json": "b6ae7beceff724c1822382560dae569a9c9e217dffd69c74b019a5b0ebc49e56"
+  },
+  "sessions": [
+    {
+      "saved": {
+        "width": 1366,
+        "started": "2026-12-14T06:25:25.411241+00:00",
+        "status": 200,
+        "title": "Building Outcome OS: Live",
+        "canonical": "https://tokunboelegbe.com/building-outcome-os",
+        "heading": "Building Outcome OS — Live",
+        "count": 110,
+        "actors": "13",
+        "tasks": "10",
+        "deliveries": "1",
+        "snapshotTime": "2026-12-14T06:25:29.642448+00:00",
+        "visible": true,
+        "overflow": 0,
+        "agents_edges": 13,
+        "task_edges": 15,
+        "filter_counts": {
+          "verified": 60,
+          "agent-reported": 27,
+          "reconstructed": 23
+        },
+        "replay": 110,
+        "replayFinished": "2026-12-14T06:25:37.375464+00:00",
+        "reload": 200,
+        "reload_rows": 110
+      },
+      "fresh": {
+        "width": 1366,
+        "started": "2026-12-14T06:26:11.746025+00:00",
+        "liveStatus": 200,
+        "mode": "Live feed",
+        "warnings": [],
+        "latest": "2026-12-14T06:13:15Z",
+        "addedKinds": [
+          "execution",
+          "test",
+          "collaboration"
+        ],
+        "liveRows": 113,
+        "liveTitle": "Building Outcome OS: Live",
+        "liveTime": "2026-12-14T06:26:18.045634+00:00",
+        "liveOverflow": 0,
+        "heading": "Building Outcome OS — Live",
+        "liveCapture": "2026-12-14T06:26:18.057433+00:00"
+      }
+    },
+    {
+      "saved": {
+        "width": 375,
+        "started": "2026-12-14T06:25:25.442916+00:00",
+        "status": 200,
+        "title": "Building Outcome OS: Live",
+        "canonical": "https://tokunboelegbe.com/building-outcome-os",
+        "heading": "Building Outcome OS — Live",
+        "count": 110,
+        "actors": "13",
+        "tasks": "10",
+        "deliveries": "1",
+        "snapshotTime": "2026-12-14T06:25:29.603543+00:00",
+        "visible": true,
+        "overflow": 0,
+        "agents_edges": 13,
+        "task_edges": 15,
+        "filter_counts": {
+          "verified": 60,
+          "agent-reported": 27,
+          "reconstructed": 23
+        },
+        "replay": 110,
+        "replayFinished": "2026-12-14T06:25:36.797071+00:00",
+        "reload": 200,
+        "reload_rows": 110
+      },
+      "fresh": {
+        "width": 375,
+        "started": "2026-12-14T06:26:11.750517+00:00",
+        "liveStatus": 200,
+        "mode": "Live feed",
+        "warnings": [],
+        "latest": "2026-12-14T06:13:15Z",
+        "addedKinds": [
+          "execution",
+          "test",
+          "collaboration"
+        ],
+        "liveRows": 113,
+        "liveTitle": "Building Outcome OS: Live",
+        "liveTime": "2026-12-14T06:26:18.824251+00:00",
+        "liveOverflow": 0,
+        "heading": "Building Outcome OS — Live",
+        "liveCapture": "2026-12-14T06:26:18.838909+00:00"
+      }
+    }
+  ],
+  "baseline": {
+    "/about": {
+      "before": "2026-12-14T06:19:19.081900+00:00",
+      "after": "2026-12-14T06:23:55.152064+00:00",
+      "visible_body_sha256": "9eeaffbc963a3eea4b34b1dab5d4c81c5ca781fba5b8271cc178c2258399f53d",
+      "visible_main_sha256": "54279985f860f16ec48fb842b975713d8a9ca0aaa0e4c54fa6a97bff87a90503",
+      "unchanged": true
+    },
+    "/audit-unlisted-example-page": {
+      "before": "2026-12-14T06:19:19.110712+00:00",
+      "after": "2026-12-14T06:23:55.259692+00:00",
+      "visible_body_sha256": "7e7ddd362c0ef74340e4cb9dcad5c2a6c2161c40daecda8a4520b852fa5c2cc7",
+      "visible_main_sha256": "794eddf555d4959480c019fa87c5bc276a14c019b9a50a9751762475e36ee92f",
+      "unchanged": true
+    },
+    "/book": {
+      "before": "2026-12-14T06:19:19.084957+00:00",
+      "after": "2026-12-14T06:23:55.158527+00:00",
+      "visible_body_sha256": "e4fff894fd9862fc7f01ba602cf70029238abe38153ff11679410936472ffec1",
+      "visible_main_sha256": "f8d8b1e83a47e92e3ff0ae8186d74ad8f87a5ad60dd76bff529fac72ad6e4097",
+      "unchanged": true
+    },
+    "/coffee": {
+      "before": "2026-12-14T06:19:19.085940+00:00",
+      "after": "2026-12-14T06:23:55.158803+00:00",
+      "visible_body_sha256": "20ea6a90287eaa09ad36576881a4f4498dabcb94ecaeaefcf6225fe27656a241",
+      "visible_main_sha256": "05023ab6536b6ceff260b9219d436b2f8bb054950ad230771d99cffc0d51a25f",
+      "unchanged": true
+    },
+    "/contact": {
+      "before": "2026-12-14T06:19:19.082143+00:00",
+      "after": "2026-12-14T06:23:55.158257+00:00",
+      "visible_body_sha256": "fefaa30d9a086861ac8d1722bad08856314b00bbb4bc1ba7ff7a4e78777cc30d",
+      "visible_main_sha256": "ae82fdd15ae67ae59d92c4b0f6ab48b19b1852df059348cf230896665854319e",
+      "unchanged": true
+    },
+    "/": {
+      "before": "2026-12-14T06:19:19.081177+00:00",
+      "after": "2026-12-14T06:23:55.151222+00:00",
+      "visible_body_sha256": "f88667e6c703b2e347134ca007b0c1b10a63d83077a260061f7f32052821dba5",
+      "visible_main_sha256": "9e7b6625e8af2ac8ee81e4de22066d3abc119d8d763b7435dfeb940ed542bc8f",
+      "unchanged": true
+    },
+    "/outcomeengineering": {
+      "before": "2026-12-14T06:19:19.086245+00:00",
+      "after": "2026-12-14T06:23:55.164020+00:00",
+      "visible_body_sha256": "f7de3bb3bce2c99aefef41d28cd4f0d769a8278bc9af880c010ac50e8510274d",
+      "visible_main_sha256": "27b3e2093a774c7ef09b7b3598080e8aa823f300f1d30adac65b13fb949c5cee",
+      "unchanged": true
+    },
+    "/privacy": {
+      "before": "2026-12-14T06:19:19.086873+00:00",
+      "after": "2026-12-14T06:23:55.164568+00:00",
+      "visible_body_sha256": "db2d21e79f9d8aace1af3e866e168a2b24fa9c35255e1e5ecf1f22011277986b",
+      "visible_main_sha256": "e5d46dd484853ccf82be8460ac956860e8d758d77b4e8a3c76510111cdbcc71a",
+      "unchanged": true
+    },
+    "/terms": {
+      "before": "2026-12-14T06:19:19.086602+00:00",
+      "after": "2026-12-14T06:23:55.164310+00:00",
+      "visible_body_sha256": "4a88f4409b472c86871dd520c52ff41b4d630b5304fb96878408ff5d031b5fd4",
+      "visible_main_sha256": "8e53e492f65a60bcfddcbf95668b412e55773a41aac5797e3be69a39b149777a",
+      "unchanged": true
+    },
+    "/v40/extended": {
+      "before": "2026-12-14T06:19:19.110523+00:00",
+      "after": "2026-12-14T06:23:55.259521+00:00",
+      "visible_body_sha256": "360b24e71f01ad8079527d0527e19174898e4201da1d0d91795c955ac12fb327",
+      "visible_main_sha256": null,
+      "unchanged": true
+    },
+    "/v40": {
+      "before": "2026-12-14T06:19:19.087071+00:00",
+      "after": "2026-12-14T06:23:55.259168+00:00",
+      "visible_body_sha256": "00e3ecccb86d8c49ef552d555b9084a0a0d6f961babfc04906222c665d477b94",
+      "visible_main_sha256": null,
+      "unchanged": true
+    },
+    "/ventures": {
+      "before": "2026-12-14T06:19:19.082039+00:00",
+      "after": "2026-12-14T06:23:55.152310+00:00",
+      "visible_body_sha256": "cd2cfb889667e9e389230e53d4cb118b30a03d883052b7765b57bf28ca3abe9f",
+      "visible_main_sha256": "1d145226a20b224859cf4412cc056ab94fd3350aa9e447c5052792223bf1c13f",
+      "unchanged": true
+    }
+  }
+}

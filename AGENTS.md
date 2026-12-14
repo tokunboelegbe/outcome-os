@@ -8,3 +8,7 @@ Read [Outcome Engineering v0.1.1-rc.5](https://github.com/tokunboelegbe/outcome-
 4. Run the README checks and independent challenge cases. Record commit, environment, timestamp, input provenance, expected and observed outcome, limitations, reviewer and recovery. Preserve failures and corrections. Never infer private results from synthetic passes.
 5. Use the [contribution process](CONTRIBUTING.md). Do not push directly to the default branch or main, force-push shared branches, self-approve, weaken controls, or merge interfaces without affected-owner agreement. Stop only the affected work on a missing grant or failed gate.
 6. Record the next owner, blocker and next action in the issue and appropriate authorized log. Use versioned handoff JSON. Reconcile earlier attempts before repeating external writes. Acknowledgement is a local receipt, never proof of success.
+
+## Evidence and status
+
+For every capability start from the external owner's approved copy of the [register](governance/capabilities.json). Propose changes separately. Never edit your own operative criteria, assign signers, control the trusted runner, issue your own independent proof or approve a transition. Independently confirm the target, actual access conditions, revision, bytes and intended-user outcome. [Lifecycle gate](core/verification/) decisions are one step at a time. Missing enforcement or evidence blocks promotion. Keep observations and discrepancies in the [audit record](evaluations/audit/) without rewriting prior results.

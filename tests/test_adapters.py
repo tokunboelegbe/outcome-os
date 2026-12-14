@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-from core.contracts import validate
+from core.contracts import SCHEMAS, validate
 from integrations.sandbox import Conflict, Rehearsal, demo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +31,14 @@ class AdapterTest(unittest.TestCase):
         self.db = sqlite3.connect(self.path)
         self.addCleanup(self.db.close)
         self.runbook = Rehearsal(self.db, SHIPMENT, INPUT)
+
+    def test_distinct_fixture_bytes_have_distinct_source_ids(self):
+        fixture = (SCHEMAS / "fixtures/evidence.json").read_text(encoding="utf-8")
+        shared = json.loads(fixture)
+        document = INPUT["workspace.document"]
+        self.assertEqual(document["sha256"], hashlib.sha256(b"synthetic").hexdigest())
+        self.assertNotEqual(document["sha256"], shared["sha256"])
+        self.assertNotEqual(document["document_id"], shared["source_ref"])
 
     def test_contracts_and_canonical_evidence(self):
         self.assertEqual(self.runbook.discover(), sorted(INPUT))
@@ -167,6 +175,70 @@ class AdapterTest(unittest.TestCase):
                 with self.assertRaises(Conflict):
                     resumed.observe(op, records[op])
 
+    def matched_pair(self, run, payment):
+        run.observe(STRIPE, dict(INPUT[STRIPE], payment_id=payment))
+        entry = dict(INPUT[BKPER], entry_id=payment + "-entry", payment_id=payment)
+        run.observe(BKPER, entry)
+        self.assertEqual(run.settlement(payment), "matched")
+        return entry
+
+    def test_conflicting_targets_survive_restore_without_holding_unrelated_pairs(self):
+        for i, (known, malformed, error) in enumerate([
+            (True, False, Conflict), (True, True, ValueError),
+            (False, True, ValueError), (False, False, LookupError),
+        ]):
+            with self.subTest(known=known, malformed=malformed):
+                a, b, c = (f"syn-{i}-{name}" for name in "abc")
+                first = self.matched_pair(self.runbook, a)
+                self.matched_pair(self.runbook, b)
+                self.matched_pair(self.runbook, c)
+                correction = dict(first, payment_id=b)
+                if not known:
+                    correction["entry_id"] = f"syn-new-{i}"
+                if malformed:
+                    correction["net_minor"] = -1
+                submit = self.runbook.observe if i % 2 == 0 else self.runbook.reconcile
+                with self.assertRaises(error):
+                    submit(BKPER, correction)
+                copy = sqlite3.connect(":memory:")
+                self.addCleanup(copy.close)
+                self.db.backup(copy)
+                restored = Rehearsal(copy, SHIPMENT, INPUT)
+                for run in (self.runbook, restored):
+                    self.assertEqual(run.settlement(a), "hold" if known else "matched")
+                    self.assertEqual(run.settlement(b), "hold")
+                    self.assertEqual(run.settlement(c), "matched")
+
+    def test_disputes_are_confined_to_granted_shipment_and_operation(self):
+        foreign = Rehearsal(self.db, "syn-foreign", INPUT)
+        first = self.matched_pair(self.runbook, "syn-a")
+        self.matched_pair(foreign, "syn-b")
+        self.matched_pair(self.runbook, "syn-c")
+        with self.assertRaises(Conflict):
+            self.runbook.observe(BKPER, dict(first, payment_id="syn-b"))
+        self.assertEqual(self.runbook.settlement("syn-a"), "hold")
+        self.assertEqual(foreign.settlement("syn-b"), "matched")
+        malformed = dict(first, entry_id="syn-new", net_minor=-1, payment_id="syn-c")
+        denied = Rehearsal(self.db, SHIPMENT, [STRIPE])
+        with self.assertRaises(PermissionError):
+            denied.observe(BKPER, malformed)
+        with self.assertRaises(ValueError):
+            self.runbook.observe("workspace.document", malformed)
+        with self.assertRaises(ValueError):
+            foreign.observe(BKPER, malformed)
+        self.assertEqual(self.runbook.settlement("syn-c"), "matched")
+
+    def test_rejected_posting_before_valid_pair_cannot_be_erased_by_redelivery(self):
+        # A known payment reference is enough to hold, even without a usable entry ID.
+        invalid = {"payment_id": PAYMENT_ID, "net_minor": "untrusted"}
+        for _ in range(2):
+            with self.assertRaises(ValueError):
+                self.runbook.observe(BKPER, invalid)
+        self.runbook.observe(STRIPE, INPUT[STRIPE])
+        self.runbook.observe(BKPER, INPUT[BKPER])
+        self.assertEqual(self.runbook.settlement(PAYMENT_ID), "hold")
+        self.assertNotIn("untrusted", " ".join(self.db.iterdump()))
+
     def test_no_autocommit(self):
         settings = [{"isolation_level": None}]
         if hasattr(sqlite3, "LEGACY_TRANSACTION_CONTROL"):
@@ -283,6 +355,25 @@ class MCPTest(unittest.TestCase):
         self.assertIn("result", responses[3])
         self.assertEqual([r["error"]["code"] for r in responses[4:6]], [-32002] * 2)
         self.assertIn("result", responses[6])
+
+    def test_single_page_tool_list_rejects_invalid_cursors_and_extra_fields(self):
+        requests = [
+            {"id": 0, "method": "initialize", "params": {
+                "protocolVersion": "2025-06-18", "capabilities": {},
+                "clientInfo": {"name": "test", "version": "1"},
+            }},
+            {"method": "notifications/initialized"},
+        ]
+        invalid = [{"cursor": 42}, {"cursor": None}, {"cursor": "untrusted"}, {"extra": 1}]
+        requests.extend({"id": i, "method": "tools/list", "params": params}
+                        for i, params in enumerate(invalid + [{"_meta": {}}], 1))
+        data = "".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests)
+        responses = self.exchange(data)
+        for response in responses[1:-1]:
+            self.assertEqual(response.get("error", {}).get("code"), -32602)
+        self.assertEqual(len(responses), len(invalid) + 2)
+        self.assertNotIn("nextCursor", responses[-1]["result"])
+        self.assertEqual(len(responses[-1]["result"]["tools"]), 1)
 
     def test_malformed_duplicate_and_oversized_frames(self):
         errors = self.exchange('bad\n{"id":1,"id":2}\n[]\n')

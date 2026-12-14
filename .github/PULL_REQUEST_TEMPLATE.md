@@ -16,3 +16,7 @@ synthetic evidence and remaining limits. Record failed checks and fixes.
 ## Handoff
 
 Identify the receiving role, blockers, required independent checks and next action.
+
+## Evidence boundary
+
+Identify the capability, externally approved criteria digest, active revision, exact target and user role. Give the last observed stage, collector reference, independent reviewer and next missing evidence. Separate planned, implemented, tested, deployed, independently verified and accepted. Record failed observations and recovery. Never post private evidence or signers' credentials. A checked box conveys no authority.

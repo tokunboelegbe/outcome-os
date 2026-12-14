@@ -1,0 +1,298 @@
+{
+  "repository": {
+    "target": "https://github.com/tokunboelegbe/outcome-os",
+    "user_role": "external contributor",
+    "observation": "production_user_session",
+    "criteria": {
+      "default_branch": "Public repository ID 1495863706 has main as its default and Git HEAD agrees",
+      "protection": "Active no-bypass controls require an independent approval, strict verify by Actions, resolved conversations and no deletion or force push",
+      "review": "Current commit has independent approval and passing verify with protected merge",
+      "access": "Participant can read, open a fork PR and comment with minimum access"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for repository",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Fresh Git, API, permission, review, check and protected merge receipts",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "historical": {
+    "target": "https://github.com/tokunboelegbe/outcome-os/releases/tag/historical-data-preparation-v0.1.0-rc.1",
+    "user_role": "independent installer",
+    "observation": "production_installation",
+    "criteria": {
+      "archive": "Anonymous download matches the pinned SHA-256 and 17 files",
+      "install": "Clean supported Linux host passes all 12 isolated tests without the framework",
+      "replay": "Two identical runs retain all input hashes, two entities, one duplicate group, one conflict and one missing field",
+      "consumer": "Receiving operator verifies results from their own environment"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for historical",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Download digest, target interpreter, exit codes and sanitized receiving-side replay receipt",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    },
+    "artifact_sha256": "87098f4d6cb8fef6980667a652faf23d81cb45173d82c7ac858c2ddf6de91fcc",
+    "revision_sha256": "91803cfa811b20c7ebaaa7280415b42c4efda3fc20d8f8a094a52ac462d0091b"
+  },
+  "contracts": {
+    "target": "outcome-os/consumer/0.1.0",
+    "user_role": "implementation maintainer",
+    "observation": "production_installation",
+    "criteria": {
+      "published": "Release discoverable via the public releases API with exact tag and commit",
+      "compatibility": "Producer and actual consumer pass field, negative, version and migration checks",
+      "agreement": "Affected owner explicitly agrees to the version and limitations"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for contracts",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Release receipt and receiving build, migration and decision receipts",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "handoff": {
+    "target": "https://github.com/tokunboelegbe/outcome-os/issues/3",
+    "user_role": "implementation agent",
+    "observation": "production_user_session",
+    "criteria": {
+      "direction": "Two authenticated and independently mapped accounts exchange matching structured v1 messages",
+      "result": "Receiver verifies archive and returns a scoped result with resolvable evidence",
+      "dedup": "Replaying the delivery produces no second external write"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for handoff",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Both immutable account IDs, two public comment links and deduplication readback",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "autonomy": {
+    "target": "outcome-os/agent-worker",
+    "user_role": "scheduled worker",
+    "observation": "production_completed_run",
+    "criteria": {
+      "ran": "A scheduled invocation actually started and finished within its authorized window",
+      "result": "Worker reconciled the queue and recorded its disposition or verified no changes",
+      "retry": "Only the handled receipt was acknowledged and no duplicate side effects occurred"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for autonomy",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Scheduler run ID, start, finish, result digest and independent ledger readback",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "lovable_intake": {
+    "target": "business-owned/intake",
+    "user_role": "enrolled operator",
+    "observation": "production_user_session",
+    "criteria": {
+      "identity": "Real Auth resolves membership and revocation, denies nonmembers and blocks cross-tenant access",
+      "ingest": "One authorized synthetic submission survives reload, retry and service restart exactly once",
+      "recovery": "Restore produces the same record with least privilege and unchanged source"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for lovable_intake",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Hosted role matrix, denial tests, durable replay and restore receipts",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "workspace": {
+    "target": "business-owned/provider/workspace",
+    "user_role": "authorized integration operator",
+    "observation": "production_provider_receipt",
+    "criteria": {
+      "authority": "Valid scoped authorization and provider identity verified, revoked grants fail",
+      "provider": "One authorized read maps a scoped file version with identical bytes",
+      "isolation": "No unauthorized writes, duplicate delivery, cross-tenant access or unapproved business effects"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for workspace",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Actual provider receipt and independent scope, replay and denial checks. Never initiate a live transaction for verification",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "highlevel": {
+    "target": "business-owned/provider/highlevel",
+    "user_role": "authorized integration operator",
+    "observation": "production_provider_receipt",
+    "criteria": {
+      "authority": "Valid scoped authorization and provider identity verified, revoked grants fail",
+      "provider": "One authorized contact lookup resolves the expected version without duplication",
+      "isolation": "No unauthorized writes, duplicate delivery, cross-tenant access or unapproved business effects"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for highlevel",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Actual provider receipt and independent scope, replay and denial checks. Never initiate a live transaction for verification",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "stripe": {
+    "target": "business-owned/provider/stripe",
+    "user_role": "authorized integration operator",
+    "observation": "production_provider_receipt",
+    "criteria": {
+      "authority": "Valid scoped authorization and provider identity verified, revoked grants fail",
+      "provider": "A signed provider observation reconciles the expected currency and payment state",
+      "isolation": "No unauthorized writes, duplicate delivery, cross-tenant access or unapproved business effects"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for stripe",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Actual provider receipt and independent scope, replay and denial checks. Never initiate a live transaction for verification",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "bkper": {
+    "target": "business-owned/provider/bkper",
+    "user_role": "authorized integration operator",
+    "observation": "production_provider_receipt",
+    "criteria": {
+      "authority": "Valid scoped authorization and provider identity verified, revoked grants fail",
+      "provider": "An authorized ledger read confirms one matching posting and disputed references remain held",
+      "isolation": "No unauthorized writes, duplicate delivery, cross-tenant access or unapproved business effects"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for bkper",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Actual provider receipt and independent scope, replay and denial checks. Never initiate a live transaction for verification",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "customs": {
+    "target": "business-owned/customs",
+    "user_role": "authorized customs reviewer",
+    "observation": "production_user_session",
+    "criteria": {
+      "legal": "Responsible reviewer confirms applicable jurisdiction, classifications and controls",
+      "replay": "Approved private historical cases match independently fixed outcomes with provenance",
+      "safety": "Missing evidence, calculation conflicts and missing authority hold action"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for customs",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Independent regulatory review and private replay aggregate with no business records in public output",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "mcp": {
+    "target": "business-owned/mcp",
+    "user_role": "restricted agent client",
+    "observation": "production_user_session",
+    "criteria": {
+      "scopes": "Actual client negotiates the supported protocol and sees only allowed operations",
+      "denial": "Unapproved calls, revoked access and cross-scope reads are denied and audited",
+      "integrity": "A repeat read returns a reconciled source observation without mutation"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for mcp",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Authenticated client transcript digest, policy decision IDs and independent state comparison",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "install_guide": {
+    "target": "outcome-os/distribution/guide",
+    "user_role": "first-time nontechnical installer",
+    "observation": "production_installation",
+    "criteria": {
+      "instructions": "Published commands use the available asset, verified digest and correct archive root",
+      "completion": "User independently installs and reproduces the expected report without author assistance",
+      "recovery": "Wrong digest stops execution before extraction and recovery instructions work"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for install_guide",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Observed first-use session and repeatable success and failure receipts",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "live_page": {
+    "target": "https://tokunboelegbe.com/building-outcome-os",
+    "user_role": "anonymous visitor",
+    "observation": "production_user_session",
+    "criteria": {
+      "route": "Direct navigation and reload render the intended title, network, timeline, dependencies and metrics on desktop and mobile",
+      "bytes": "All four served asset hashes equal the independently corroborated manifest",
+      "history": "Replay, filters and evidence links work, origins remain distinct and new public receipts appear or an explicit fallback is shown",
+      "isolation": "Prior public routes retain headings and functionality and the missing route still displays 404"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for live_page",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Anonymous browser results at the literal custom domain plus active revision, served hashes and comparison to predeployment routes",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    },
+    "artifact_sha256": "c2a9ff7b71f35273ddf4e994bcd7769c4ef7b85dce67050fb9893755144abff2",
+    "revision_sha256": "3725fb28ff280f8def61fbcd1897e93cfc5c846b53af778f527bfcc6651e31df"
+  },
+  "activity_feed": {
+    "target": "outcome-os/public-events",
+    "user_role": "public observer",
+    "observation": "production_provider_receipt",
+    "criteria": {
+      "source": "Every verified event agrees with the exact corresponding GitHub object and activity time",
+      "privacy": "Provenance and public disclosure checks reject unapproved data",
+      "refresh": "A newly issued event arrives on a visitor client and failures preserve clearly dated history"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for activity_feed",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Immutable feed hash, event-by-event public readback, publication review and delivered refresh observation",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "activity_store": {
+    "target": "business-owned/activity-store",
+    "user_role": "enrolled viewer",
+    "observation": "production_user_session",
+    "criteria": {
+      "auth": "Real Auth denies unapproved clients and enforces revocation",
+      "stream": "One event reaches an authorized Realtime subscriber exactly once",
+      "restore": "Restored rows agree with the reviewed input in order and content"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for activity_store",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Hosted membership, delivery, denial and recovery receipts",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  },
+  "verification": {
+    "target": "outcome-os/independent-verifier",
+    "user_role": "independent release controller",
+    "observation": "production_completed_run",
+    "criteria": {
+      "authority": "Implementer cannot write trusted policies, signer identities, ledger, runner or release authorization",
+      "sequence": "Only ordered transitions with fresh independently signed evidence for this exact artifact and target pass",
+      "regression": "Wrong target, mock, stale schedule, tampered proof and reused keys fail under actual runner permissions"
+    },
+    "evidence": {
+      "implemented": "Exact revision and reproducible artifact manifest for verification",
+      "tested": "Positive and negative tests bound to the manifest and all named criteria",
+      "deployed": "Active target readback for the artifact with deployment ID and time",
+      "independently_verified": "Protected verifier run and external denial and enforcement receipts from the release system",
+      "accepted": "Beneficiary signs the same verified evidence after checking scope and limitations"
+    }
+  }
+}

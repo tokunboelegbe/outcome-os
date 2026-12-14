@@ -11,6 +11,8 @@ ASSETS = {"index.html": "text/html", "view.js": "text/javascript", "source.js": 
 
 
 class Handler(BaseHTTPRequestHandler):
+    feed = None
+
     def log_message(self, *args):
         pass
 
@@ -34,7 +36,10 @@ class Handler(BaseHTTPRequestHandler):
         if path.is_symlink() or not path.is_file():
             self.send_error(404)
             return
-        data = path.read_bytes()
+        if path.name == "events.json" and self.feed is not None:
+            data = self.feed.snapshot()
+        else:
+            data = path.read_bytes()
         self.send_response(200)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Type", mime + "; charset=utf-8")
@@ -50,6 +55,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bind", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=4173)
+    parser.add_argument("--refresh", action="store_true",
+                        help="Use with python -m tools.live_preview and locked requirements")
     args = parser.parse_args()
     with ThreadingHTTPServer((args.bind, args.port), Handler) as server:
-        server.serve_forever()
+        stop = None
+        if args.refresh:
+            from core.activity.refresh import Feed
+            Handler.feed = Feed(BASE / "live" / "events.json")
+            stop = Handler.feed.start()
+        try:
+            server.serve_forever()
+        finally:
+            if stop is not None:
+                stop.set()

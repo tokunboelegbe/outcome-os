@@ -49,3 +49,23 @@ Review separately before deployment. Roll back by reverting the route, link, mod
 ## Verification
 
 Run `node --test website/live/test_source.mjs` for the reader and `python3 website/live/test_view.py` for the optional Chromium interaction checks with Python Playwright installed. The browser test uses the actual saved public feed over loopback and withholds its final item until the next simulated poll. It tests two viewport widths, both graphs, replay controls, evidence labels, filter behavior, event insertion and isolation from external requests. It does not prove deployment to a particular Lovable site.
+
+## Server-side refresh for a controlled preview
+
+From a reviewed full checkout with the Python dependencies installed, run
+`python3 -m tools.live_preview --refresh`. Use `/building-outcome-os/?snapshot=1`
+to read only the same-origin snapshot in a browser. This mode is useful where
+visitor networks restrict third-party requests. The page labels it Snapshot.
+It still rereads the served data every 15 seconds while visible.
+
+The server uses a single background reader for the fixed public GitHub repository.
+It collects on startup and after every 40 local ticks (at least ten minutes).
+A visitor cannot trigger an outbound call or supply inputs. Install an independently
+reviewed local baseline first. Use an atomic, trusted append process for further
+sanitized agent observations. A changed file can take two 15-second ticks plus
+network time to appear. Receipt conflicts, redaction failures, truncation or
+unavailable GitHub leave the last accepted snapshot visible. Inspect server
+diagnostics and the newest event time. No push transport is implied. In-memory
+updates are discarded on restart. Persist accepted observations separately
+using the collector and normal review process. Stop the server to stop polling.
+The demo server provides no production authentication or TLS termination.

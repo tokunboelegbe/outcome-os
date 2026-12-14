@@ -255,3 +255,37 @@ class PublicActivity(unittest.TestCase):
         pulls.append(dict(number=9, created_at=AT, head=dict(repo=local, sha=digest)))
         with self.assertRaises(Invalid):
             collect(read)
+
+    def test_server_history_includes_verified_same_repository_workstreams_only(self):
+        data = responses()
+        pulls = data["/pulls?state=all&per_page=100"]
+        path = "/commits?per_page=100&sha="
+        repo = dict(full_name=REPO, id=REPO_ID)
+        watched = (9, 11, 13)
+        for number in watched:
+            digest = f"{number:040x}"
+            pulls.append(dict(number=number, created_at=AT, head=dict(repo=repo, sha=digest)))
+            data[path + digest] = [dict(sha=digest, commit=dict(committer=dict(date=AT))),
+                                   data["/commits?per_page=100"][0]]
+        pulls.append(dict(number=15, created_at=AT, head=dict(repo=repo, sha="fe" * 20)))
+        calls = []
+
+        def fetch(route):
+            if route.startswith(path):
+                calls.append(route[len(path):])
+            return data[route]
+
+        rows = collect(fetch)
+        self.assertCountEqual(calls, [SHA, *(f"{n:040x}" for n in watched)])
+        self.assertEqual(sum(row["id"].startswith("gh-commit-") for row in rows), 4)
+        for other in (None, dict(repo, id=1), dict(repo, full_name="foreign/repo")):
+            calls.clear()
+            for pull in pulls[2:4]:
+                pull["head"]["repo"] = other
+            collect(fetch)
+            self.assertCountEqual(calls, [SHA, f"{9:040x}"])
+        calls.clear()
+        for pull in pulls[2:4]:
+            pull["head"] = dict(repo=repo, sha=SHA)
+        collect(fetch)
+        self.assertCountEqual(calls, [SHA, f"{9:040x}"])

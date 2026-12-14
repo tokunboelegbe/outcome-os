@@ -8,7 +8,7 @@ from . import REPO, VERSION, WEB, decode, merge, require, validate
 API = "https://api.github.com/repos/" + REPO
 REPO_ID = 1495863706
 TASKS = {1: "B02", 2: "C09", 3: "C08", 4: "B01", 5: "B03", 6: "B04", 7: "B01", 8: "B09", 9: "B09"}
-HISTORY_PRS = frozenset({7, 9})
+HISTORY_PRS = frozenset({7, 9, 11, 13})
 CONCLUSIONS = {"success", "failure", "neutral", "cancelled", "skipped",
                "timed_out", "action_required", "stale", "startup_failure"}
 MAX_RESPONSE = 16 * 1024 * 1024

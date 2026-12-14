@@ -32,7 +32,25 @@ class Guide(unittest.TestCase):
                         if width < 760:
                             page.click('.menu')
                         page.click('nav a[href="#install"]')
+                        install = page.inner_text('#public-install')
+                        commit = 'b429eb420a23fa15e0b8fd806b7a360ae2c1df6d'
+                        digest = '87098f4d6cb8fef6980667a652faf23d81cb45173d82c7ac858c2ddf6de91fcc'
+                        archive = 'https://github.com/tokunboelegbe/outcome-os/archive/'
+                        self.assertIn('commit=' + commit, install)
+                        self.assertIn(digest + '  component.zip', install)
+                        self.assertIn(archive + '$commit.zip', install)
+                        self.assertEqual(page.locator('#install a').nth(1).get_attribute('href'),
+                                         archive + commit + '.zip')
+                        steps = ['set -eu', 'curl ', '-o component.zip', 'sha256sum -c -',
+                                 'zipfile -e component.zip', 'outcome-os-$commit/skills/historical-data-preparation',
+                                 'unittest discover']
+                        positions = [install.index(step) for step in steps]
+                        self.assertEqual(positions, sorted(positions))
+                        self.assertEqual(page.locator('#install a').first.get_attribute('href'),
+                                         'https://github.com/tokunboelegbe/outcome-os/releases/tag/'
+                                         'historical-data-preparation-v0.1.0-rc.1')
                         page.click('summary')
+                        self.assertIn('historical-data-preparation-0.1.0.zip', page.inner_text('details'))
                         self.assertIn('sha256sum', page.inner_text('details'))
                         self.assertEqual(page.evaluate('document.body.scrollWidth'), width)
                         page.get_by_role('button', name='Command line').click()

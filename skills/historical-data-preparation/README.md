@@ -1,19 +1,23 @@
 # Historical Data Preparation 0.1.0
 
-Check exported records for contradictions, omissions and duplicates without changing originals. The local tool produces a source inventory, one evidence-linked record per exact identifier, a quality report and reviewable issues. An authorized reviewer can export attested cases privately. No Outcome OS installation, account credentials, network connection or model is required.
+Check exported records for contradictions, omissions and duplicates without changing originals. The local tool produces a source inventory, one evidence-linked record per exact identifier, a quality report and reviewable issues. An authorized reviewer can export attested cases privately. Once downloaded, the skill runs offline without a framework installation, account credentials or model.
 
 ## Install and prove it works
 
-Use Linux with Python 3.11 or newer, a standard library including ctypes, and a local filesystem supporting atomic no-replace rename through libc `renameat2`. Use a trusted, writable, empty installation directory. Compare the archive digest against the expected SHA-256 from a trusted delivery record before extraction. For the standalone package, run the following in the directory containing the verified archive.
+Start with the [public prerelease 0.1.0-rc.1](https://github.com/tokunboelegbe/outcome-os/releases/tag/historical-data-preparation-v0.1.0-rc.1) for **synthetic evaluation**. Use Linux with Python 3.11 or newer, ctypes and a local filesystem supporting atomic no-replace rename through libc `renameat2`. Open an empty, trusted directory. These commands use curl to save the [pinned GitHub commit ZIP](https://github.com/tokunboelegbe/outcome-os/archive/b429eb420a23fa15e0b8fd806b7a360ae2c1df6d.zip) as `component.zip`, check its SHA-256 and enter the extracted skill. Stop on any mismatch. GitHub’s automatic tag archives have different paths and checksums.
 
 ```sh
-sha256sum historical-data-preparation-0.1.0.zip
-# Stop if the digest differs, is unknown, or the source is untrusted.
-python3 -I -S -m zipfile -e historical-data-preparation-0.1.0.zip .
-cd historical-data-preparation
+set -eu
+commit=b429eb420a23fa15e0b8fd806b7a360ae2c1df6d
+curl -fLsS "https://github.com/tokunboelegbe/outcome-os/archive/$commit.zip" -o component.zip
+echo '87098f4d6cb8fef6980667a652faf23d81cb45173d82c7ac858c2ddf6de91fcc  component.zip' | sha256sum -c -
+python3 -I -S -m zipfile -e component.zip .
+cd "outcome-os-$commit/skills/historical-data-preparation"
 ```
 
-From a reviewed, commit-pinned source checkout, simply enter `skills/historical-data-preparation/`. Keep the complete directory together. Run these checks from inside the skill.
+If using a reviewed checkout, go directly to `skills/historical-data-preparation/`. A **locally built ZIP** from the framework’s `tools/package_skill.py` is a separate artifact named `historical-data-preparation-0.1.0.zip`. Verify it against the trusted digest for that exact build, then extract in an empty directory and enter `historical-data-preparation/`. The checksum above applies only to the pinned GitHub download.
+
+Run the following inside the skill directory in the same terminal.
 
 ```sh
 set -eu
@@ -26,7 +30,9 @@ python3 -I -S scripts/prepare.py \
 cat "$demo/result/report.md"
 ```
 
-Expect **0.1.0**, passing tests, three sources, two entities, one duplicate file group, one missing field and one conflicting field. Compare `records.jsonl` with `evaluations/synthetic.jsonl`. The contradictory status on SYNTHETIC-A stays null with both observations retained. SYNTHETIC-B has an unknown status. Repeat the same preparation command to verify identical output. Synthetic mode requires the exact bundled filenames and SHA-256 hashes, including LF line endings. It refuses other datasets.
+Expect **0.1.0**, passing tests, three sources, two entities, one duplicate file group, one missing field and one conflicting field. Compare `records.jsonl` with `evaluations/synthetic.jsonl`. The contradictory status on SYNTHETIC-A stays null with both observations retained. SYNTHETIC-B has an unknown status. Repeat the same preparation command on the same extraction to verify identical output. Synthetic mode requires the exact bundled filenames and SHA-256 hashes, including LF line endings. It refuses other datasets.
+
+**Version boundary.** The published candidate has 12 tests and skips blank JSONL lines before checking their length. This checkout adds a stricter line check and two regression tests. The public archive remains unchanged. Pin the exact commit when recording results.
 
 For optional agent installation see [host guidance](prompts/agents.md) and [the skill instructions](SKILL.md). Test each host separately.
 
@@ -81,7 +87,7 @@ A valid entry promotes all fields of a complete entity to **verified** and retai
 
 - Exit **0** means processing completed. Issues may still prevent use. Exit **1** indicates a partial result. An invalid structured source is quarantined as a whole, valid files continue and the report identifies partial coverage. Exit **2** means refusal, including scope, access, review or output mismatch. Treat any other exit as failure.
 - Replay the unchanged export to resume by deterministic recomputation. Results publish atomically to a fresh directory. Existing results are accepted only when private and byte-identical. For corrected exports, changed metadata, migrations, or incomplete prior attempts, retain previous evidence and run to a new location. Compare before switching versions. A crash can leave a private `.historical-*` staging directory. Secure it according to the owner's retention policy.
-- Input limits are 32 MiB total, 2,048 entries, 16 nested directories, 100 columns, 8 KiB per value, 1 MiB per JSONL line, 50,000 observed and 50,000 projected fields, 100 requirements and 100,000 source references for absent fields. Required fields can increase memory use. Use resource isolation and smaller batches for large exports, keeping related IDs together.
+- Input limits are 32 MiB total, 2,048 entries, 16 nested directories, 100 columns, 8 KiB per value, 1 MiB per physical JSONL line (including whitespace, a leading UTF-8 byte order mark and the line ending), 50,000 observed and 50,000 projected fields, 100 requirements and 100,000 source references for absent fields. Required fields can increase memory use. Use resource isolation and smaller batches for large exports, keeping related IDs together.
 - Symlinks, hard-linked files, nonregular files, nested device changes, parent traversal and overlapping input/output paths are refused. Outputs use owner-only permissions. The tool rechecks source bytes and metadata before publication. It does not protect against hostile concurrent filesystem changes, same-device bind mounts, compromised accounts or untrusted runtimes. Use an isolated filesystem and OS-enforced read-only access.
 - Keep the previous tested package and immutable export for recovery. Recheck authorizations, rerun to a fresh private directory and compare results with original evidence. No live external action can be triggered by the tool.
 

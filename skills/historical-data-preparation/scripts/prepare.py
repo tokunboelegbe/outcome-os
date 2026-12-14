@@ -135,17 +135,19 @@ def unique(pairs):
 
 
 def rows(data, mime):
-    text = data.decode("utf-8-sig")
     if mime == "text/csv":
+        text = data.decode("utf-8-sig")
         table = csv.reader(io.StringIO(text, newline=""), strict=True)
         headers = next(table, [])
         check(len(headers) == len(set(headers)) and 1 < len(headers) <= 100)
         for i, row in enumerate(table, 2):
             yield i, dict(zip(headers, row, strict=True))
     else:
-        for i, line in enumerate(io.StringIO(text), 1):
+        # Count all bytes on disk before dropping a BOM or skipping blank lines.
+        for i, raw in enumerate(io.BytesIO(data), 1):
+            check(len(raw) <= 1024 * 1024)
+            line = raw.decode("utf-8-sig" if i == 1 else "utf-8")
             if line.strip():
-                check(len(line.encode()) <= 1024 * 1024)
                 yield i, json.loads(line, object_pairs_hook=unique)
 
 

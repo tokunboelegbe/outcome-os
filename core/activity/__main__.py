@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 from . import MAX_BYTES, decode, merge, require
-from .github import collect
+from .github import collect, corroborate
 
 
 def load(path):
@@ -25,8 +25,7 @@ def update(output, *, agents=None, github=False, check=False, fetch_events=colle
     if check:
         require(output.is_file() and not agents)
         if github:
-            fresh = {event["id"]: event for event in fetch_events()}
-            require(all(fresh.get(e["id"]) == e for e in previous if e["source"] == "verified"))
+            corroborate(previous, fetch_events())
         return len(previous)
     require(agents or github)
     external = load(agents) if agents else []

@@ -48,7 +48,11 @@ def validate(event, *, agent=False):
     datetime.strptime(event["at"], "%Y-%m-%dT%H:%M:%SZ")
     require(event["summary"].isprintable() and event["summary"].strip())
     require(event["task"] not in event["depends_on"])
-    for value in (event["id"], event["task"], event["summary"], *event["depends_on"]):
+    # A full Git commit hash can contain long runs of decimal digits.
+    # Exempt the strictly typed collector ID alone. Never exempt user text.
+    if event["source"] != "verified" or not re.fullmatch(r"gh-commit-[a-f0-9]{40}", event["id"]):
+        require(not LEAK.search(event["id"]))
+    for value in (event["task"], event["summary"], *event["depends_on"]):
         require(not LEAK.search(value))
     if agent:
         require(event["source"] != "verified")

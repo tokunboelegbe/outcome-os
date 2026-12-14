@@ -1,5 +1,6 @@
 """Offline GitHub response fixtures. Never contact GitHub from untrusted CI."""
 import copy
+import itertools
 import json
 import subprocess
 import unittest
@@ -150,6 +151,41 @@ class GovernanceTests(unittest.TestCase):
         report = self.run_check()
         self.assertFalse(report["passed"])
         self.assertEqual(report["main_rulesets"], [])
+
+    def test_independent_policy_matrix(self):
+        # Reuse the external audit's 4,608-case truth table as a regression check.
+        decisions = 0
+        cases = itertools.product(*([[False, True]] * 9), [0, 1, 2], ["read", "write", "unknown"])
+        for values in cases:
+            (deletion, force, stale, last, threads, strict, app, bypass,
+             protected, approval, permission) = values
+            rules = []
+            if deletion:
+                rules.append({"type": "deletion"})
+            if force:
+                rules.append({"type": "non_fast_forward"})
+            rules.extend([
+                {"type": "pull_request", "parameters": {
+                    "required_approving_review_count": approval,
+                    "dismiss_stale_reviews_on_push": stale,
+                    "require_last_push_approval": last,
+                    "required_review_thread_resolution": threads}},
+                {"type": "required_status_checks", "parameters": {
+                    "strict_required_status_checks_policy": strict,
+                    "required_status_checks": [{"context": "verify", "integration_id": 15368 if app else 1}]}}
+            ])
+            self.data["/branches/main"]["protected"] = protected
+            self.data["/rulesets/7"].update(bypass_actors=[{}] if bypass else [], rules=rules)
+            self.data["/rules/branches/main?per_page=100"] = [dict(r, ruleset_id=7) for r in rules]
+            access = self.data["/collaborators/reader/permission"]
+            access.update(permission=permission, role_name=permission)
+            access["user"]["permissions"].update(push=permission == "write", triage=permission == "write")
+            expected = all([deletion, force, stale, last, threads, strict, app, not bypass,
+                            protected, approval > 0, permission == "read"])
+            actual = self.run_check()["passed"]
+            self.assertEqual(actual, expected, values)
+            decisions += actual
+        self.assertEqual(decisions, 2)
 
     def test_classic_policy(self):
         self.data["/rules/branches/main?per_page=100"] = []

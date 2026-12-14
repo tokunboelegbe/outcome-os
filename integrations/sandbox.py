@@ -97,6 +97,8 @@ class Rehearsal:
               observed TEXT, status TEXT, payment_id TEXT, disputed INTEGER DEFAULT 0);
             CREATE INDEX IF NOT EXISTS settlement_refs ON observations(shipment, payment_id);
             CREATE INDEX IF NOT EXISTS posting_refs ON observations(payment_id, operation);
+            CREATE TABLE IF NOT EXISTS settlement_holds(
+              reference TEXT NOT NULL PRIMARY KEY, observed TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS audit(
               sequence INTEGER PRIMARY KEY, at TEXT, decision TEXT, key TEXT);
         """)
@@ -126,6 +128,29 @@ class Rehearsal:
         """Require exact object and value equality before clearing ambiguity."""
         return self._record(operation, observation, lost_ack=False, readback=True)
 
+    def _reference(self, payment_id):
+        return _digest(_canonical([self._shipment, payment_id]))
+
+    def _quarantine(self, operation, payload):
+        """Under the caller's write lock and grant, hold both sides of a dispute."""
+        if type(payload) is not dict:
+            return
+        # The original link is immutable. Dispute its observation only if owned.
+        object_id = payload.get(_IDENTITY[operation])
+        if _id(object_id):
+            self._db.execute(
+                "UPDATE observations SET disputed=1 WHERE shipment=? AND key=?",
+                (self._shipment, f"{operation}:{object_id}"),
+            )
+        # A new or retargeted entry may name a different payment. Persist a
+        # scoped reference even if the matching pair has not arrived yet.
+        payment = payload.get("payment_id")
+        if operation in ("stripe.payment", "bkper.entry") and _id(payment):
+            self._db.execute(
+                "INSERT INTO settlement_holds VALUES (?,?) ON CONFLICT(reference) DO NOTHING",
+                (self._reference(payment), _now()),
+            )
+
     def _record(self, operation, payload, *, lost_ack, readback):
         self._require(operation)
         if type(payload) is dict:
@@ -133,18 +158,10 @@ class Rehearsal:
         try:
             _check(operation, payload)
         except ValueError:
-            # A malformed update must not leave a stale match. Mark only the
-            # exact, previously known key within this grant. Do not retain
-            # invalid input or reveal whether another shipment owns the key.
-            object_id = payload.get(_IDENTITY[operation]) if type(payload) is dict else None
             with self._db:
                 self._db.execute("BEGIN IMMEDIATE")
                 self._require(operation)
-                if _id(object_id):
-                    self._db.execute(
-                        "UPDATE observations SET disputed=1 WHERE shipment=? AND key=?",
-                        (self._shipment, f"{operation}:{object_id}"),
-                    )
+                self._quarantine(operation, payload)
                 self._db.execute("INSERT INTO audit(at,decision) VALUES (?, 'invalid')", (_now(),))
             raise
         # Key on the provider's immutable object, never a delivery event ID.
@@ -159,9 +176,11 @@ class Rehearsal:
                 "SELECT shipment,payload,observed,status,disputed FROM observations WHERE key=?",
                 (key,),
             ).fetchone()
-            if not row:
-                if readback:
-                    raise LookupError("Unknown observation")
+            if not row and readback:
+                # An unmatched readback cannot confirm the submitted reference.
+                self._quarantine(operation, payload)
+                decision = "unknown"
+            elif not row:
                 timestamp = _now()
                 status = "ambiguous" if lost_ack else "succeeded"
                 db.execute("INSERT INTO observations VALUES (?,?,?,?,?,?,?,0)",
@@ -173,7 +192,7 @@ class Rehearsal:
                 if owner != self._shipment:
                     decision = "denied"
                 elif disputed or original != body:
-                    db.execute("UPDATE observations SET disputed=1 WHERE key=?", (key,))
+                    self._quarantine(operation, payload)
                     decision = "conflict"
                 elif readback and status == "ambiguous":
                     status = decision = "reconciled"
@@ -182,6 +201,8 @@ class Rehearsal:
                     decision = "replay"
             db.execute("INSERT INTO audit(at,decision,key) VALUES (?,?,?)",
                        (_now(), decision, key if decision != "denied" else None))
+        if decision == "unknown":
+            raise LookupError("Unknown observation")
         if decision == "denied":
             raise PermissionError("Outside shipment grant")
         if decision == "conflict":
@@ -212,8 +233,9 @@ class Rehearsal:
         rows = self._db.execute(
             "SELECT operation,payload,status,disputed FROM observations "
             "WHERE shipment=? AND payment_id=? AND "
+            "NOT EXISTS (SELECT 1 FROM settlement_holds WHERE reference=?) AND "
             "(SELECT count(*) FROM observations WHERE payment_id=? AND operation='bkper.entry')=1",
-            (self._shipment, payment_id, payment_id),
+            (self._shipment, payment_id, self._reference(payment_id), payment_id),
         ).fetchall()
         if len(rows) != 2 or any(
             status not in ("succeeded", "reconciled") or disputed

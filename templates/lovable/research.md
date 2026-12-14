@@ -1,0 +1,19 @@
+# R02 · Lovable and Supabase integration findings
+
+Checked 14 December 2026 against the linked first-party documentation. The links describe platform capabilities. Availability in a particular account, tenant policies and plan entitlements require separate verification by its owner.
+
+| Topic and source | Observed constraint | Consequence and next check |
+| --- | --- | --- |
+| [GitHub sync](https://docs.lovable.dev/integrations/github) | A first connection creates its own private-by-default repository. One active branch syncs both ways. Uploading a ZIP creates a separate project. | Keep the business repository separate. Apply pinned template changes through its review branch. Verify branch and deployment targets before editing. |
+| [Cloud](https://docs.lovable.dev/features/cloud) | Database, auth, edge functions and storage are available together. Backend region is fixed after enablement. Data and model processing regions are separate choices. | Check current region and data handling before provisioning. Keep disposable tests isolated. |
+| [External Supabase](https://docs.lovable.dev/integrations/supabase) | The connection option applies to projects without a backend. Linked organizations become available to workspace members. Sharing a Supabase backend may overwrite secrets. | Inspect existing integration first. Use an isolated organization/project for a new sandbox. Check workspace scope and revocation. |
+| [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) and [database functions](https://supabase.com/docs/guides/database/functions) | Anonymous Auth users can carry the authenticated role. Function execute grants need review. Invoker functions use caller privileges. | Require explicit non-anonymous claim, membership, restricted grants and owner policies. Test real JWT issuance and revocation before promotion. |
+| [Edge limits](https://supabase.com/docs/guides/functions/limits) | Hosted Supabase documents 256 MB memory, 2 s CPU, 150 s idle timeout and 150 s Free or 400 s Pro+ worker wall time. | These figures apply to hosted Supabase. Confirm actual Lovable limits separately. Use an atomic database operation here. |
+| [Queues](https://supabase.com/docs/guides/queues) | PostgreSQL-backed messages use a visibility window. Delivery guarantees alone cannot prove an external operation succeeded. | If background work becomes necessary, verify extension availability, lease expiry, worker recovery, idempotency and reconciliation. No queue dependency here. |
+| [Browser testing](https://docs.lovable.dev/features/browser-testing) | Lovable's signed-in browser tests require the built-in backend. | With external Supabase use separately authorized test sessions for the hosted matrix. Browser access confers no authority to perform transactions. |
+| [History](https://docs.lovable.dev/features/projects/history) and [portability](https://docs.lovable.dev/tips-tricks/external-deployment-hosting) | Code revert redeploys edge functions but leaves data changes in place. Source export excludes stored rows and files. | Test data and file restoration separately. Inventory secrets, auth redirects, storage, scheduled jobs and migrations before moving. |
+| [Integration security](https://docs.lovable.dev/integrations/security) | Gateway credentials stay outside projects. Public settings and some non-gateway secrets can be visible in projects. | No default MCP or database access for agents. Establish identity, revocation, audit and least-privilege tool grants privately before connecting. |
+
+## Evidence boundary
+
+Local tests exercise the SQL migration in embedded PostgreSQL and the JavaScript adapter against a simulated client. They establish the template behavior in that environment. Hosted Auth, cloud provisioning, a real Lovable build, access to a specific site and provider recovery remain unverified.

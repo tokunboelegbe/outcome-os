@@ -219,3 +219,39 @@ class PublicActivity(unittest.TestCase):
         for item in [event(id="syn-00" + "1" * 38), event(summary="00" + "1" * 12)]:
             with self.assertRaises(Invalid):
                 validate(item, agent=True)
+
+    def test_distinct_trusted_pull_heads_and_shared_history(self):
+        data = responses()
+        pulls = data["/pulls?state=all&per_page=100"]
+        digest = "cd" * 20
+        local = dict(full_name=REPO, id=REPO_ID)
+        pulls.extend([dict(number=9, created_at=AT, head=dict(repo=local, sha=digest)),
+                      dict(number=12, created_at=AT, head=dict(repo=local, sha="ef" * 20))])
+        path = "/commits?per_page=100&sha="
+        data[path + digest] = [dict(sha=digest, commit=dict(committer=dict(date=AT))),
+                               data["/commits?per_page=100"][0]]
+        calls = []
+
+        def read(route):
+            if route.startswith(path):
+                calls.append(route)
+            return data[route]
+
+        events = collect(read)
+        self.assertCountEqual(calls, [path + SHA, path + digest])
+        commits = [e for e in events if e["id"].startswith("gh-commit-")]
+        self.assertEqual(len(commits), 2)
+        self.assertEqual({e["task"] for e in commits}, {"B01"})
+        self.assertEqual(next(e["task"] for e in events if e["id"] == "gh-pr-9-opened"), "B09")
+        for repo in (dict(local, id=1), dict(local, full_name="other/repo"), None):
+            calls.clear()
+            pulls[1]["head"] = dict(repo=repo, sha=digest)
+            collect(read)
+            self.assertEqual(calls, [path + SHA])
+        calls.clear()
+        pulls[1]["head"] = dict(repo=local, sha=SHA)
+        collect(read)
+        self.assertEqual(calls, [path + SHA])
+        pulls.append(dict(number=9, created_at=AT, head=dict(repo=local, sha=digest)))
+        with self.assertRaises(Invalid):
+            collect(read)

@@ -7,7 +7,8 @@ from . import REPO, VERSION, WEB, decode, merge, require, validate
 
 API = "https://api.github.com/repos/" + REPO
 REPO_ID = 1495863706
-TASKS = {1: "B02", 2: "C09", 3: "C08", 4: "B01", 5: "B03", 6: "B04", 7: "B01", 8: "B09"}
+TASKS = {1: "B02", 2: "C09", 3: "C08", 4: "B01", 5: "B03", 6: "B04", 7: "B01", 8: "B09", 9: "B09"}
+HISTORY_PRS = frozenset({7, 9})
 CONCLUSIONS = {"success", "failure", "neutral", "cancelled", "skipped",
                "timed_out", "action_required", "stale", "startup_failure"}
 MAX_RESPONSE = 16 * 1024 * 1024
@@ -112,11 +113,15 @@ def collect(fetch=get):
     read_page("release", "/releases?per_page=100")
     read_page("run", "/actions/runs?per_page=100")
     read_page("commit", "/commits?per_page=100")
+    heads = {}
     for item in pulls:
+        n = item["number"]
         head = item.get("head", {}).get("repo") or {}
-        if item["number"] == 7 and head.get("full_name") == REPO and head.get("id") == REPO_ID:
-            read_page("commit", "/commits?per_page=100&sha=" + sha(item["head"]["sha"]))
-            break
+        if n in HISTORY_PRS and head.get("full_name") == REPO and head.get("id") == REPO_ID:
+            digest = sha(item["head"]["sha"])
+            require(heads.setdefault(n, digest) == digest)
+    for digest in sorted(set(heads.values())):
+        read_page("commit", "/commits?per_page=100&sha=" + digest)
     return merge([], [], events)
 
 

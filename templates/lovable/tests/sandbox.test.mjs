@@ -36,6 +36,8 @@ test("Synthetic ingestion and durable recovery using PostgreSQL with simulated A
     alter default privileges in schema public grant all on functions to anon, authenticated;
   `);
   await db.exec(migration);
+  // Minimal PostgreSQL setups need no Supabase service_role.
+  await db.exec(await load("../supabase/migrations/20261214000300_intake_grants.sql"));
   const login = async (id, claims = { is_anonymous: false }) => {
     await db.exec("reset role");
     await db.query("select set_config('fixture.uid',$1,false), set_config('fixture.jwt',$2,false)",

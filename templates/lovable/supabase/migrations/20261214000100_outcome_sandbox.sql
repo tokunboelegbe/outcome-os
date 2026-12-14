@@ -74,4 +74,15 @@ end;
 $$;
 revoke all on function public.outcome_intake_v1(text, text) from public, anon, authenticated;
 grant execute on function public.outcome_intake_v1(text, text) to authenticated;
+-- Some Supabase projects grant service_role broad access on creation.
+-- That role bypasses RLS. Remove its direct grants before exposing the tables.
+do $$
+begin
+  if pg_catalog.to_regrole('service_role') is not null then
+    revoke all on public.outcome_sandbox_members_v1, public.outcome_intakes_v1
+      from service_role;
+    revoke all on function public.outcome_intake_v1(text, text) from service_role;
+  end if;
+end;
+$$;
 commit;

@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://outcome-os.example/uk-customs/v0.1.0/decision.schema.json",
+  "$id": "https://outcome-os.example/uk-customs/v0.1.1/decision.schema.json",
   "title": "UK intake rehearsal decision",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "simulation", "release_authorized", "external_actions", "status", "holds", "draft"],
   "properties": {
-    "version": {"const": "0.1.0"},
+    "version": {"const": "0.1.1"},
     "simulation": {"const": true},
     "release_authorized": {"const": false},
     "external_actions": {"const": []},

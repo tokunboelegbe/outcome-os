@@ -134,3 +134,51 @@ test("client refuses unrecognized inputs before RPC and rejects uncertain respon
     await assert.rejects(submitSandboxCase({rpc: async () => response}), pattern);
   }
 });
+
+const sample = {
+  result: "recorded", received_at: "2026-12-14T12:34:56.123456+00:00", shipment: expected,
+};
+const receive = data => submitSandboxCase({ rpc: async () => ({ data }) });
+
+test("client checks exact receipt and shipment fields against the synthetic fixture", async () => {
+  await assert.rejects(receive({
+    result: "recorded", received_at: 0, shipment: {
+      schema_version: "0.1.0", source_channel: "web", shipment_id: "syn-shipment-001",
+      status: "intake", extra: "untrusted",
+    }
+  }), /Unexpected/);
+  assert.deepEqual(await receive(sample), sample);
+  for (const key of Object.keys(sample)) {
+    const partial = { ...sample };
+    delete partial[key];
+    await assert.rejects(receive(partial), /Unexpected/);
+  }
+  await assert.rejects(receive({ ...sample, extra: true }), /Unexpected/);
+  await assert.rejects(receive({ ...sample, shipment: { ...expected, extra: true } }), /Unexpected/);
+  for (const [key, value] of Object.entries(expected)) {
+    const partial = { ...expected };
+    delete partial[key];
+    await assert.rejects(receive({ ...sample, shipment: partial }), /Unexpected/);
+    const invalid = Array.isArray(value) ? [...value, "unknown"] : "unknown";
+    await assert.rejects(receive({ ...sample, shipment: { ...expected, [key]: invalid } }), /Unexpected/);
+  }
+  for (const invalid of [null, [], {}, ["wrong-id"], "syn-invoice-001"]) {
+    await assert.rejects(receive({ ...sample, shipment: { ...expected, document_refs: invalid } }), /Unexpected/);
+  }
+});
+
+test("client requires an ISO timestamp string with zone, valid date and time", async () => {
+  for (const received_at of [
+    0, null, false, "2026-12-14", "0", "2026-12-14T12:34:56", "2026-12-14T12:34:56Z\n",
+    "2026-02-29T12:34:56Z", "2026-02-31T12:34:56Z", "2026-12-14T24:00:00Z",
+    "2026-12-14T12:34:56+03:75", "2026-12-14T12:34:56+25:00",
+  ]) {
+    await assert.rejects(receive({ ...sample, received_at }), /Unexpected/);
+  }
+  for (const received_at of [
+    "2024-02-29T12:34:56Z", "2026-12-14T12:34:56.765432-04:00", "2026-01-01T00:01:00+01:00",
+  ]) {
+    const receipt = { ...sample, received_at };
+    assert.deepEqual(await receive(receipt), receipt);
+  }
+});

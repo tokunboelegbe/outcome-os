@@ -47,65 +47,116 @@ def receipt(identifier, at, kind, text, route, task="B01"):
     return event
 
 
-def collect(fetch=get):
-    # All request paths are fixed here or derived from validated numeric IDs
-    # and commit digests. Never follow Link headers or response URLs.
-    repo = fetch("")
-    require(repo["private"] is False and repo["full_name"] == REPO and repo["id"] == REPO_ID)
-
-    def page(path):
-        data = fetch(path)
-        if path.startswith("/actions/"):
-            data = data["workflow_runs"]
-        require(type(data) is list and len(data) <= 100)
-        return data
-
-    events = []
-    for item in page("/issues?state=all&per_page=100"):
+def project(kind, item):
+    """Use the very same templates for list and single-item responses."""
+    if kind == "issue":
         if "pull_request" in item:
-            continue
+            return
         n = number(item["number"])
-        events.append(receipt(f"issue-{n}-opened", item["created_at"], "collaboration",
-                              f"Issue #{n} opened.", f"issues/{n}", TASKS.get(n, "B01")))
-
-    refs = ["/commits?per_page=100"]
-    for item in page("/pulls?state=all&per_page=100"):
+        yield receipt(f"issue-{n}-opened", item["created_at"], "collaboration",
+                      f"Issue #{n} opened.", f"issues/{n}", TASKS.get(n, "B01"))
+    elif kind == "pr":
         n = number(item["number"])
         task = TASKS.get(n, "B01")
-        events.append(receipt(f"pr-{n}-opened", item["created_at"], "collaboration",
-                              f"Pull request #{n} opened.", f"pull/{n}", task))
+        yield receipt(f"pr-{n}-opened", item["created_at"], "collaboration",
+                      f"Pull request #{n} opened.", f"pull/{n}", task)
         if item.get("merged_at"):
-            events.append(receipt(f"pr-{n}-merged", item["merged_at"], "outcome",
-                                  f"Pull request #{n} merged.", f"pull/{n}", task))
-        head = item.get("head", {}).get("repo") or {}
-        if n == 7 and head.get("full_name") == REPO and head.get("id") == REPO_ID:
-            refs.append("/commits?per_page=100&sha=" + sha(item["head"]["sha"]))
-
-    for item in page("/releases?per_page=100"):
+            yield receipt(f"pr-{n}-merged", item["merged_at"], "outcome",
+                          f"Pull request #{n} merged.", f"pull/{n}", task)
+    elif kind == "release":
         if item["draft"] is not False or not item["published_at"]:
-            continue
+            return
         n = number(item["id"])
         tag = item["tag_name"]
-        require(type(item["prerelease"]) is bool)
-        label = "prerelease" if item["prerelease"] else "release"
         task = "B02" if tag.startswith("historical-data-preparation-") else "B01"
-        events.append(receipt(f"release-{n}", item["published_at"], "release",
-                              f"GitHub published a {label}.", f"releases/tag/{tag}", task))
-
-    for item in page("/actions/runs?per_page=100"):
+        yield receipt(f"release-{n}", item["published_at"], "release",
+                      "GitHub published a release.", f"releases/tag/{tag}", task)
+    elif kind == "run":
         if item["status"] != "completed":
-            continue
+            return
         n, attempt = number(item["id"]), number(item["run_attempt"])
         conclusion = item["conclusion"]
         require(conclusion in CONCLUSIONS)
         kind = "test" if conclusion == "success" else "failure"
         summary = f"GitHub Actions run #{n}, attempt {attempt} concluded with {conclusion}."
-        events.append(receipt(f"run-{n}-{attempt}-completed", item["updated_at"], kind,
-                              summary, f"actions/runs/{n}/attempts/{attempt}"))
+        yield receipt(f"run-{n}-{attempt}-completed", item["updated_at"], kind,
+                      summary, f"actions/runs/{n}/attempts/{attempt}")
+    elif kind == "commit":
+        digest = sha(item["sha"])
+        yield receipt("commit-" + digest, item["commit"]["committer"]["date"],
+                      "execution", f"Commit {digest[:7]} recorded.", "commit/" + digest)
+    else:
+        require(False)
 
-    for route in refs:
-        for item in page(route):
-            digest = sha(item["sha"])
-            events.append(receipt("commit-" + digest, item["commit"]["committer"]["date"],
-                                  "execution", f"Commit {digest[:7]} recorded.", "commit/" + digest))
+
+def check_repository(fetch):
+    repo = fetch("")
+    require(repo["private"] is False and repo["full_name"] == REPO and repo["id"] == REPO_ID)
+
+
+def collect(fetch=get):
+    check_repository(fetch)
+    events = []
+
+    def read_page(kind, path):
+        data = fetch(path)
+        if kind == "run":
+            data = data["workflow_runs"]
+        require(type(data) is list and len(data) <= 100)
+        for item in data:
+            events.extend(project(kind, item))
+        return data
+
+    read_page("issue", "/issues?state=all&per_page=100")
+    pulls = read_page("pr", "/pulls?state=all&per_page=100")
+    read_page("release", "/releases?per_page=100")
+    read_page("run", "/actions/runs?per_page=100")
+    read_page("commit", "/commits?per_page=100")
+    for item in pulls:
+        head = item.get("head", {}).get("repo") or {}
+        if item["number"] == 7 and head.get("full_name") == REPO and head.get("id") == REPO_ID:
+            read_page("commit", "/commits?per_page=100&sha=" + sha(item["head"]["sha"]))
+            break
     return merge([], [], events)
+
+
+MAX_LOOKUPS = 16
+# Parse only canonical collector IDs. Never dereference an evidence URL or a
+# repository response's pagination links, even when their hosts look valid.
+ROUTES = (
+    ("issue", r"gh-issue-([1-9][0-9]{0,15})-opened", "/issues/{}"),
+    ("pr", r"gh-pr-([1-9][0-9]{0,15})-(?:opened|merged)", "/pulls/{}"),
+    ("release", r"gh-release-([1-9][0-9]{0,15})", "/releases/{}"),
+    ("run", r"gh-run-([1-9][0-9]{0,15})-([1-9][0-9]{0,8})-completed",
+     "/actions/runs/{}/attempts/{}"),
+    ("commit", r"gh-commit-([0-9a-f]{40})", "/commits/{}"),
+)
+
+
+def corroborate(events, current, fetch=get):
+    """Require a nonempty proof set. Re-fetch only receipts absent from the window."""
+    fresh = {row["id"]: row for row in current}
+    claimed = [row for row in events if row["source"] == "verified"]
+    require(claimed)
+    pending = {}
+    for row in claimed:
+        validate(row)
+        identifier = row["id"]
+        if identifier in fresh:
+            require(fresh[identifier] == row)
+            continue
+        for kind, pattern, template in ROUTES:
+            match = re.fullmatch(pattern, identifier)
+            if match:
+                route = template.format(*match.groups())
+                pending.setdefault((kind, route), []).append(row)
+                break
+        else:
+            require(False)
+    require(len(pending) <= MAX_LOOKUPS)
+    if pending:
+        check_repository(fetch)
+    for (kind, route), expected in pending.items():
+        observed = list(project(kind, fetch(route)))
+        require(all(row in observed for row in expected))
+    return len(claimed)

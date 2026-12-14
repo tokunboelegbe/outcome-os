@@ -153,3 +153,69 @@ class PublicActivity(unittest.TestCase):
             out.write_text(json.dumps(tampered))
             with self.assertRaises(Invalid):
                 update(**options, check=True)
+
+    def test_empty_or_agent_only_feed_cannot_claim_live_verification(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "feed.json"
+            for batch in ([], [event()]):
+                out.write_text(json.dumps(batch))
+                with self.assertRaises(Invalid):
+                    update(out, check=True, github=True,
+                           fetch_events=lambda: collect(responses().__getitem__))
+
+    def test_old_receipts_use_exact_routes_and_attempts(self):
+        from core.activity.github import corroborate
+        data = responses()
+        old = collect(data.__getitem__)
+        queries = {
+            "": data[""],
+            "/issues/8": data["/issues?state=all&per_page=100"][0],
+            "/pulls/7": data["/pulls?state=all&per_page=100"][0],
+            "/actions/runs/123/attempts/2": data["/actions/runs?per_page=100"]["workflow_runs"][1],
+            "/releases/1": data["/releases?per_page=100"][1],
+            "/commits/" + SHA: data["/commits?per_page=100"][0],
+        }
+        visited = []
+        def read(route):
+            visited.append(route)
+            return queries[route]
+
+        # A later successful attempt cannot replace a prior failed attempt.
+        next_run = responses()
+        next_run["/actions/runs?per_page=100"]["workflow_runs"][1].update(
+            run_attempt=3, conclusion="success")
+        recent = [r for r in collect(next_run.__getitem__) if r["kind"] == "test"]
+        self.assertEqual(corroborate(old, recent, read), 6)
+        self.assertCountEqual(visited, list(queries))
+        queries["/actions/runs/123/attempts/2"]["run_attempt"] = 3
+        with self.assertRaises(Invalid):
+            corroborate(old, recent, read)
+
+    def test_history_rejects_tampering_and_limits_reads(self):
+        from core.activity.github import MAX_LOOKUPS, corroborate, project
+        issue = next(project("issue", dict(number=8, created_at=AT)))
+        data = responses()
+        data["/issues/8"] = dict(number=8, created_at=AT)
+        with self.assertRaises(Invalid):
+            corroborate([dict(issue, at="2026-01-02T14:00:00Z")], [], data.__getitem__)
+        with self.assertRaises(Invalid):
+            corroborate([dict(issue, id="gh-arbitrary")], [], {}.__getitem__)
+        many = [next(project("issue", dict(number=n + 1, created_at=AT)))
+                for n in range(MAX_LOOKUPS + 1)]
+        with self.assertRaises(Invalid):
+            corroborate(many, [], {}.__getitem__)
+        with self.assertRaises(Invalid):
+            corroborate([issue], [], {"": dict(data[""], private=True)}.__getitem__)
+        # Never consult another endpoint to rescue a mismatch in the window.
+        with self.assertRaises(Invalid):
+            corroborate([issue], [dict(issue, task="OTHER")], {}.__getitem__)
+
+    def test_promotion_stability_and_decimal_sha(self):
+        data = responses()
+        data["/commits?per_page=100"][0]["sha"] = "00" + "1" * 38
+        before = collect(data.__getitem__)
+        data["/releases?per_page=100"][1]["prerelease"] = False
+        self.assertEqual(before, collect(data.__getitem__))
+        for item in [event(id="syn-00" + "1" * 38), event(summary="00" + "1" * 12)]:
+            with self.assertRaises(Invalid):
+                validate(item, agent=True)

@@ -17,6 +17,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 SCHEMA = json.loads(Path(__file__).with_name("handoff-v1.schema.json").read_bytes())
 LABELS = {"agent:ready", "agent:claimed", "agent:blocked", "agent:handoff", "contract"}
 MAX_PAGES = 20
+MAX_HANDOFF_BYTES = 2048
 PUBLIC_TAG = re.compile(
     r"(?:(?:historical-data-preparation|contracts|outcome-os)[/-])?"
     r"v?[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}(?:-(?:alpha|beta|rc)\.[0-9]{1,4})?"
@@ -36,7 +37,11 @@ def unique(pairs):
 
 def handoff(raw):
     """Closed, version-specific parser. No user-supplied prose, links or extra keys."""
-    require(len(raw) <= 2048)
+    require(type(raw) in (bytes, str) and len(raw) <= MAX_HANDOFF_BYTES)
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8")
+    else:
+        require(len(raw.encode("utf-8")) <= MAX_HANDOFF_BYTES)
     msg = json.loads(raw, object_pairs_hook=unique)
     require(isinstance(msg, dict) and set(msg) == set(SCHEMA["required"]))
     for key, rule in SCHEMA["properties"].items():
@@ -196,7 +201,7 @@ def main():
     try:
         if args.command == "validate":
             with args.file.open("rb") as f:
-                result = handoff(f.read(2049))
+                result = handoff(f.read(MAX_HANDOFF_BYTES + 1))
         else:
             result = update(args.state, args.repo, getattr(args, "receipt", None))
         print(json.dumps(result, sort_keys=True))

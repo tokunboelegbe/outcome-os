@@ -67,6 +67,50 @@ class ExchangeTest(unittest.TestCase):
         self.assertEqual(result["handoff/7"]["sender_id"], 123)
         self.assertEqual(result["handoff/7"]["untrusted"], EXAMPLE)
 
+    def test_skill_release_candidate_discovery(self):
+        tag = "historical-data-preparation-v0.1.0-rc.1"
+        self.releases[1]["tag_name"] = tag
+        item = self.poll()["changes"]["release/5"]
+        self.assertEqual(item["tag"], tag)
+        self.assertTrue(item["prerelease"])
+
+    def test_schema_and_wire_parser_agree_on_field_constraints(self):
+        from jsonschema import Draft202012Validator
+
+        Draft202012Validator.check_schema(queue.SCHEMA)
+        validator = Draft202012Validator(queue.SCHEMA)
+        for good in (EXAMPLE, dict(EXAMPLE, issue=1, evidence="issue/1"),
+                     dict(EXAMPLE, issue=2147483647, evidence="actions-run/123")):
+            validator.validate(good)
+            self.assertEqual(queue.handoff(json.dumps(good)), good)
+        for change in ({"contract": "0.1.0\n"}, {"evidence": "issue/7\n"},
+                       {"contract": "0.1.0\r\n"}, {"evidence": "pending\n"},
+                       {"issue": 0}, {"issue": 2147483648}, {"issue": True},
+                       {"issue": "42"}, {"issue": 42.1}, {"to": "framework"}):
+            bad = dict(EXAMPLE, **change)
+            with self.subTest(change=change):
+                self.assertFalse(validator.is_valid(bad))
+                with self.assertRaises(ValueError):
+                    queue.handoff(json.dumps(bad))
+
+    def test_wire_constraints_before_lossy_json_decoding(self):
+        from jsonschema import Draft202012Validator
+
+        validator = Draft202012Validator(queue.SCHEMA)
+        text = json.dumps(EXAMPLE)
+        # Schema validation sees the numeric value, not its original token.
+        for token in ("42.0", "42e0", "4.2e1"):
+            raw = text.replace('"issue": 42', '"issue": ' + token)
+            validator.validate(json.loads(raw))
+            with self.assertRaises(ValueError):
+                queue.handoff(raw)
+        for raw in (text.ljust(2048), text.encode().ljust(2048)):
+            self.assertEqual(queue.handoff(raw), EXAMPLE)
+            with self.assertRaises(ValueError):
+                queue.handoff(raw.ljust(2049))
+        with self.assertRaises(ValueError):
+            queue.handoff(text.encode("utf-16"))
+
     def test_api_is_fixed_to_get_and_refuses_redirects(self):
         self.assertIsNone(queue.NoRedirect().redirect_request(
             None, None, 301, "", {}, "https://evil.invalid"))

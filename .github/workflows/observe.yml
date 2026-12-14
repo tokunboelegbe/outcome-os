@@ -1,0 +1,31 @@
+name: Public viewer observation
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main, build/foundation]
+    paths:
+      - .github/workflows/observe.yml
+      - tools/check_live_page.py
+      - evaluations/audit/**
+      - website/live/**
+permissions:
+  contents: read
+concurrency:
+  group: public-observer-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  observe:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: '3.12'
+      - name: Install locked observation dependencies
+        run: "python -m pip install --only-binary=:all: --require-hashes -r evaluations/audit/observer-requirements.txt"
+      - name: Check anonymous public navigation, replay, assets and existing routes
+        run: python -I tools/check_live_page.py

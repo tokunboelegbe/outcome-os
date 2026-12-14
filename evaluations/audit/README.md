@@ -31,3 +31,20 @@ The snapshot is a trusted publication input. The browser alone cannot authentica
 ## Decision
 
 The route was deployed and separately observed. No lifecycle decisions were backfilled, signed or accepted on the beneficiary's behalf. The [register](../../governance/capabilities.json) proposes the evidence needed for new promotions. A corrective PR or local suite cannot activate protected branch settings, trusted collectors or owner approval. See [issue 10](https://github.com/tokunboelegbe/outcome-os/issues/10) and [method proposal 6](https://github.com/tokunboelegbe/outcome-engineering/issues/6). Preserve this baseline and append dated corrections.
+
+## Later readback and regression probe · 06:37 UTC
+
+The first public HTML captured at 06:23:56 UTC had no explicit icon link. The newer icon setup was restored in the editor after publication. Contrary to the expectation that it would remain preview-only, the public HTML subsequently referenced the site's existing PNG. The identity and revision of that later publication are unknown. The observed PNG returned HTTP 200 with SHA-256 035bb7e12d744c23c7d25eda35973e398c67b30213bfda1e821e26791c15c1c1. The legacy ICO path returned 404. A few hosting-script metadata attributes changed. Preserve the current site until authorized to change it. The original revision pin remains intact. Reconcile the active deployment independently before accepting any new site-wide claim.
+
+The separate auditor repeated both widths, all 110 saved entries, replay controls, graph, filters and reload. Live mode reached 118 at this check. All four viewer hashes and the twelve prior routes’ headings, titles and normalized visible text remained identical to their comparison baselines. The application content check does not certify the favicon or deployment identity.
+
+The [anonymous observation workflow](../../.github/workflows/observe.yml) exercises direct browser navigation from a second environment on matching same-repository PRs or manual dispatch when available. It uses no posting credentials, allows only HTTPS GETs to the site and public project metadata, and reports the observed icon state separately. The observer tests rendered headings, replay and hashes. Keep full replay, live refresh, independent content comparison and deployment readback as separate requirements. A passing candidate workflow is diagnostic. It cannot approve its own policy or issue a release decision.
+
+Use the locked [observer dependencies](observer-requirements.txt) on Python 3.12, Linux x86-64 with Chrome installed. Playwright is Apache-2.0, pyee is MIT, greenlet uses MIT and PSF-2.0, and typing-extensions uses PSF-2.0. No browser dependencies are added to the standalone skill.
+
+```sh
+python -m pip install --only-binary=:all: --require-hashes -r evaluations/audit/observer-requirements.txt
+python -I tools/check_live_page.py
+```
+
+The final offline gate audit on 883b032 accepted 17 valid fictional sequences and rejected 71 negative cases including invented revision identities. This verifies rejection under the supplied pins. A trusted operator still has to establish what is active, protect the verifier and control acceptance outside the candidate repository.

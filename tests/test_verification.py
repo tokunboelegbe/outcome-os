@@ -80,35 +80,70 @@ class Lifecycle(unittest.TestCase):
         }
         self.previous = self.plan_hash = self.sign("policy", "root", self.policy)
 
-    def advance(self, stage):
-        return gate.advance(self.trust, self.bundle, "importer", self.attempt, stage)
+        self.challenge = "a" * 64  # deliberately wrong until we have a ledger decision
+        self.revision = "b" * 40
 
-    def record(self, stage, signer=None, **changes):
+    def advance(self, stage):
+        decision = gate.advance(self.trust, self.bundle, self.policy["capability"], self.attempt, stage)
+        self.challenge = decision["next_challenge"]
+        self.now += 10
+        self.clock.return_value = self.now
+        return decision
+
+    def record(self, stage, signer=None, raw=None, original=None, detail=None, **changes):
         source, result = gate.PROOFS[stage]
+        source = source or self.requirements["observation"]
         checks = {} if stage in ("implemented", "deployed") else {"once": "pass", "total": "pass"}
-        raw = {
-            "implemented": b"build 42: packaged importer v1",
-            "tested": b"replay 42: 2 invoices, no duplication, total 500 pence",
-            "deployed": b"installation 42: importer.example.org ready",
-            "independently_verified": b"run 42: inserted inv1=200, inv2=300, reimport inserted 0",
-            "accepted": b"owner decision 42: confirmed 2 invoices, 500 pence",
-        }[stage]
-        (self.bundle / (stage + ".source")).write_bytes(raw)
         observed = {
-            "source_sha256": sha(raw),
             "attempt": self.attempt, "stage": stage, "artifact_sha256": sha(self.artifact),
-            "target": "importer.example.org", "user_role": "clerk",
-            "source": source or "production_completed_run", "result": result, "checks": checks,
-            "observed_at": self.now, "reference": "synthetic/42/" + stage,
+            "target": self.requirements["target"], "user_role": "clerk",
+            "source": source, "result": result, "checks": checks,
+            "observed_at": self.now, "reference": "collector/42/" + stage,
         }
+        revision = self.revision
+        values = {
+            "build": {"revision": revision},
+            "test_run": {"revision": revision, "passed": 2, "failed": 0, "exit_code": 0},
+            "production_deployment": {"deployment_id": "deploy-42", "state": "active",
+                                      "active_revision": revision},
+            "production_completed_run": {"active_revision": revision, "run_id": "run-42",
+                                         "started_at": self.now - 3, "finished_at": self.now - 1,
+                                         "outcome": "success", "result_sha256": sha(b"two invoices")},
+            "production_provider_receipt": {"active_revision": revision, "receipt_id": "receipt-42",
+                                            "provider_target": observed["target"], "status": "confirmed",
+                                            "mode": "live"},
+            "production_installation": {"active_revision": revision, "installation_id": "install-42",
+                                        "exit_code": 0, "installed_sha256": sha(self.artifact)},
+            "production_user_session": {"active_revision": revision, "session_id": "session-42",
+                                        "observed_role": "clerk", "status": "completed"},
+            "owner_review": {"verified_sha256": self.previous, "decision": "approved"},
+        }[source]
+        if self.policy["capability"] == "live_page" and stage == "independently_verified":
+            values = {"session_id": "session-42", "active_revision": revision,
+                      "final_url": observed["target"], "status_code": 200, "assets": json.loads(self.artifact),
+                      "desktop": "pass", "mobile": "pass", "reload": "pass", "isolation": "pass"}
+        values.update(detail or {})
+        environment = {"implemented": "build", "tested": "test"}.get(stage, "production")
+        collector = dict(observed, environment=environment, challenge=self.challenge, details=values)
+        collector.update(original or {})
+        if raw is None:
+            raw = encode(collector)
+        (self.bundle / (stage + ".source")).write_bytes(raw)
+        observed["source_sha256"] = sha(raw)
         observed.update(changes)
         data = encode(observed)
         (self.bundle / (stage + ".evidence")).write_bytes(data)
         return self.sign(stage, signer or stage, {
             "identity": stage + "_actor", "stage": stage, "policy_sha256": self.plan_hash,
             "previous_sha256": self.previous, "artifact_sha256": sha(self.artifact),
-            "evidence_sha256": sha(data),
+            "evidence_sha256": sha(data), "challenge": self.challenge,
         })
+
+    def select(self, observation, name="importer"):
+        self.requirements["observation"] = observation
+        self.policy["capability"] = name
+        self.register.write_bytes(encode({name: self.requirements}))
+        self.previous = self.plan_hash = self.sign("policy", "root", self.policy)
 
     def through(self, end):
         self.advance("planned")
@@ -164,6 +199,9 @@ class Lifecycle(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "gap"):
             self.advance("implemented")
         self.advance("planned")
+        with self.assertRaisesRegex(ValueError, "challenge"):
+            self.advance("implemented")
+        self.record("implemented")
         self.previous = self.advance("implemented")["sha256"]
         self.record("tested")
         for name in ("artifact", "implemented.evidence", "implemented.source", "tested.json",
@@ -178,6 +216,103 @@ class Lifecycle(unittest.TestCase):
         self.record("tested")
         with self.assertRaisesRegex(ValueError, "predecessor"):
             self.advance("tested")
+
+    def test_signatures_cannot_overrule_collector(self):
+        self.through("deployed")
+        stage = "independently_verified"
+        for raw in (b"pending", b"{}", b"null", b'{"result":"failed"}'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                self.record(stage, raw=raw)
+                self.advance(stage)
+        for change in (
+            {"source": "mock"}, {"source": "unknown"}, {"result": "scheduled"},
+            {"environment": "preview"}, {"target": "https://preview.example.org"},
+            {"checks": {"once": "pass", "total": "fail"}}, {"user_role": "admin"},
+            {"artifact_sha256": "c" * 64}, {"challenge": "d" * 64}, {"reference": "pending"},
+            {"observed_at": 0}, {"observed_at": self.now - 1}, {"extra": True},
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.record(stage, original=change)
+                self.advance(stage)
+
+    def assert_details(self, bad):
+        stage = "independently_verified"
+        for change in bad:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.record(stage, detail=change)
+                self.advance(stage)
+        self.record(stage)
+        self.assertEqual(self.advance(stage)["stage"], stage)
+
+    def test_run_must_finish_after_deployment(self):
+        self.through("tested")
+        for change in ({"state": "pending"}, {"deployment_id": ""}, {"active_revision": "c" * 40}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.record("deployed", detail=change)
+                self.advance("deployed")
+        self.previous = self.record("deployed")
+        self.advance("deployed")
+        self.assert_details([{"run_id": None}, {"run_id": "0"}, {"run_id": "scheduled"}, {"outcome": "failed"},
+                             {"started_at": 0}, {"finished_at": None}, {"started_at": self.now},
+                             {"finished_at": self.now+1}, {"result_sha256": "pending"}])
+
+    def test_page_needs_literal_url_and_matching_served_assets(self):
+        self.requirements["target"] = "https://public.example.org/guide"
+        self.artifact = encode({k: sha(k.encode()) for k in ("view.js", "view.css", "source.js", "events.json")})
+        (self.bundle / "artifact").write_bytes(self.artifact)
+        self.requirements["artifact_sha256"] = sha(self.artifact)
+        self.select("production_user_session", "live_page")
+        self.through("deployed")
+        self.assert_details([{"final_url": "https://preview.example.org/guide"}, {"status_code": 404},
+                             {"assets": {}}, {"assets": dict(json.loads(self.artifact), **{"events.json": "c"*64})},
+                             {"mobile": "fail"}, {"reload": "fail"}, {"isolation": "fail"}])
+
+    def test_known_release_needs_pinned_artifact(self):
+        self.select("production_installation", "historical")
+        with self.assertRaisesRegex(ValueError, "missing field"):
+            self.advance("planned")
+        self.requirements["artifact_sha256"] = sha(b"approved release bytes")
+        self.select("production_installation", "historical")
+        self.advance("planned")
+        self.record("implemented")
+        with self.assertRaisesRegex(ValueError, "unapproved artifact"):
+            self.advance("implemented")
+
+    def test_live_provider_receipt(self):
+        self.select("production_provider_receipt")
+        self.through("deployed")
+        self.assert_details([{"mode": "mock"}, {"receipt_id": "pending"}, {"status": "failed"},
+                             {"provider_target": "other.example.org"}, {"active_revision": "c" * 40}])
+
+    def test_installation_bytes_and_exit_code(self):
+        self.select("production_installation")
+        self.through("deployed")
+        self.assert_details([{"installed_sha256": "c" * 64}, {"exit_code": 1}, {"exit_code": False}])
+
+    def test_observed_role(self):
+        self.select("production_user_session")
+        self.through("deployed")
+        self.assert_details([{"observed_role": "admin"}, {"status": "draft"}])
+
+    def test_challenge_and_timestamp_required_at_each_step(self):
+        self.advance("planned")
+        old = self.challenge
+        self.record("implemented", observed_at=self.now-10)
+        with self.assertRaisesRegex(ValueError, "stale"):
+            self.advance("implemented")
+        self.previous = self.record("implemented")
+        self.advance("implemented")
+        self.assertNotEqual(self.challenge, old)
+        valid = self.challenge
+        self.challenge = old
+        self.record("tested")
+        with self.assertRaisesRegex(ValueError, "challenge"):
+            self.advance("tested")
+        self.challenge = valid
+        for bad in ({"passed": 0}, {"failed": 1}, {"exit_code": 1}, {"revision": "c" * 40}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.record("tested", detail=bad)
+                self.advance("tested")
 
     def test_trust_and_freshness(self):
         self.sign("policy", "implemented", self.policy)

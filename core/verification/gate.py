@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import sqlite3
 import stat
 import subprocess
@@ -54,7 +55,10 @@ def decode(data):
         obj = dict(pairs)
         require(len(pairs) == len(obj), "duplicate key")
         return obj
-    return json.loads(data.decode("utf-8"), object_pairs_hook=unique)
+    def invalid(_):
+        raise ValueError("expected an integer")
+    return json.loads(data.decode("utf-8"), object_pairs_hook=unique,
+                      parse_float=invalid, parse_constant=invalid)
 
 
 def fields(obj, keys):
@@ -71,7 +75,12 @@ def register(path):
     require(type(entries) is dict and entries, "empty register")
     for name, item in entries.items():
         identifier(name)
-        fields(item, ("target", "user_role", "observation", "criteria", "evidence"))
+        required = {"target", "user_role", "observation", "criteria", "evidence"}
+        if name in ("historical", "live_page") or (type(item) is dict and "artifact_sha256" in item):
+            required.add("artifact_sha256")
+        fields(item, required)
+        if "artifact_sha256" in item:
+            hex_string(item["artifact_sha256"], 64)
         require(item["observation"] in OBSERVATIONS, "invalid observation class")
         fields(item["evidence"], PROOFS)
         criteria = item["criteria"]
@@ -128,7 +137,7 @@ def plan(trust, bundle, capability, attempt, now):
     require(capability in approved and policy["requirements"] == approved[capability],
             "unapproved requirements")
     start, end = policy["issued_at"], policy["expires_at"]
-    require(type(start) is int and type(end) is int and start <= now < end <= start + 7 * 86400,
+    require(type(start) is int and type(end) is int and 0 < start <= now < end <= start + 7 * 86400,
             "expired, future or overlong policy")
     fields(policy["signers"], PROOFS)
     keys, people = {root}, set()
@@ -142,37 +151,106 @@ def plan(trust, bundle, capability, attempt, now):
     return policy, fingerprint
 
 
-def proof(bundle, stage, policy, plan_hash, previous, artifact, earliest, now):
+def reference(value):
+    require(isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9:._/-]{0,255}", value),
+            "missing evidence reference")
+    reserved = {"unknown", "none", "pending", "draft", "mock", "sandbox", "scheduled",
+                "preview", "local", "localhost", "simulation", "synthetic", "failed"}
+    require(value.strip("0") and reserved.isdisjoint(re.split("[^a-z0-9]+", value.lower())),
+            "unresolved reference")
+
+
+def hex_string(value, length):
+    require(isinstance(value, str) and re.fullmatch("[a-f0-9]{%d}" % length, value)
+            and value != "0" * length, "invalid digest or revision")
+
+
+def details(source, values, observed, revision, previous, admitted, assets):
+    """Compare collector readbacks with the same build, target and active release."""
+    require(isinstance(values, dict), "missing collector record")
+    data = values.copy()
+    if source == "build":
+        revision = data.pop("revision", None)
+        hex_string(revision, 40)
+        expected = {}
+    elif source == "test_run":
+        passed = data.pop("passed", None)
+        require(type(passed) is int and passed > 0, "no passing tests")
+        require(type(data.get("exit_code")) is int and type(data.get("failed")) is int,
+                "missing test counts")
+        expected = {"revision": revision, "exit_code": 0, "failed": 0}
+    elif source == "owner_review":
+        expected = {"verified_sha256": previous, "decision": "approved"}
+    else:
+        expected = {"active_revision": revision}
+        if source == "production_deployment":
+            reference(data.pop("deployment_id", None))
+            expected.update(state="active")
+        elif source == "production_completed_run":
+            reference(data.pop("run_id", None))
+            start, finish = data.pop("started_at", None), data.pop("finished_at", None)
+            require(type(start) is int and type(finish) is int
+                    and admitted <= start < finish <= observed["observed_at"], "invalid run window")
+            hex_string(data.pop("result_sha256", None), 64)
+            expected.update(outcome="success")
+        elif source == "production_installation":
+            reference(data.pop("installation_id", None))
+            require(type(data.get("exit_code")) is int, "missing installation exit code")
+            expected.update(exit_code=0, installed_sha256=observed["artifact_sha256"])
+        elif source == "production_provider_receipt":
+            reference(data.pop("receipt_id", None))
+            expected.update(provider_target=observed["target"], status="confirmed", mode="live")
+        elif source == "production_user_session":
+            reference(data.pop("session_id", None))
+            if assets is None:
+                expected.update(observed_role=observed["user_role"], status="completed")
+            else:
+                expected.update(final_url=observed["target"], status_code=200, desktop="pass",
+                                mobile="pass", reload="pass", isolation="pass", assets=assets)
+        else:
+            raise ValueError("unknown observation type")
+    require(data == expected, "collector evidence does not match the required outcome")
+    return revision
+
+
+def proof(bundle, stage, policy, plan_hash, prior, artifact, revision, now, assets):
+    _, previous, admitted, challenge = prior
+    hex_string(challenge, 64)
     actor = policy["signers"][stage]
     receipt, fingerprint = signed(bundle / (stage + ".json"), actor["key"])
     data = read(bundle / (stage + ".evidence"))
     expected = {
         "stage": stage, "identity": actor["identity"], "policy_sha256": plan_hash,
         "previous_sha256": previous, "artifact_sha256": artifact, "evidence_sha256": digest(data),
+        "challenge": challenge,
     }
-    require(receipt == expected, "receipt does not match signer, policy, predecessor, artifact or evidence")
+    require(receipt == expected, "receipt does not match challenge, signer, policy, predecessor or bytes")
     req = policy["requirements"]
     source, result = PROOFS[stage]
+    source = source or req["observation"]
     checks = {}
     if stage in ("tested", "independently_verified", "accepted"):
         checks = dict.fromkeys(req["criteria"], "pass")
     observed = decode(data)
-    source_bytes = read(bundle / (stage + ".source"), 16 * 1024 * 1024)
-    require(source_bytes.strip(), "empty original evidence")
+    source_bytes = read(bundle / (stage + ".source"))
     expected = {
-        "source_sha256": digest(source_bytes),
         "attempt": policy["attempt"], "stage": stage, "artifact_sha256": artifact,
-        "target": req["target"], "user_role": req["user_role"], "source": source or req["observation"],
+        "target": req["target"], "user_role": req["user_role"], "source": source,
         "result": result, "checks": checks,
     }
-    fields(observed, (*expected, "observed_at", "reference"))
-    timestamp = observed.pop("observed_at")
-    ref = observed.pop("reference")
-    require(type(timestamp) is int and earliest <= timestamp <= now, "out-of-order, stale or future proof")
-    require(isinstance(ref, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9:._/-]{0,255}", ref),
-            "missing evidence reference")
-    require(observed == expected, "wrong observation or unmet criterion")
-    return fingerprint, timestamp
+    fields(observed, (*expected, "source_sha256", "observed_at", "reference"))
+    timestamp = observed["observed_at"]
+    require(type(timestamp) is int and 0 < admitted < timestamp <= now, "out-of-order, stale or future proof")
+    reference(observed["reference"])
+    expected.update(observed_at=timestamp, reference=observed["reference"])
+    require(observed == dict(expected, source_sha256=digest(source_bytes)), "wrong observation or unmet criterion")
+    original = decode(source_bytes)
+    env = {"implemented": "build", "tested": "test"}.get(stage, "production")
+    expected.update(challenge=challenge, environment=env)
+    fields(original, (*expected, "details"))
+    values = original.pop("details")
+    require(original == expected, "original contradicts signed evidence")
+    return fingerprint, details(source, values, observed, revision, previous, admitted, assets)
 
 
 def ledger(trust):
@@ -188,7 +266,8 @@ def initialize(trust):
     db = sqlite3.connect(path)
     try:
         db.execute("CREATE TABLE history (attempt TEXT, step INTEGER, "
-                   "digest TEXT, recorded INTEGER, PRIMARY KEY(attempt, step))")
+                   "digest TEXT, recorded INTEGER, challenge TEXT NOT NULL UNIQUE, "
+                   "PRIMARY KEY(attempt, step))")
     finally:
         db.close()
 
@@ -201,30 +280,43 @@ def advance(trust, bundle, capability, attempt, to):
     now = int(time.time())
     policy, pinned = plan(trust, bundle, capability, attempt, now)
     index = STAGES.index(to)
-    chain = [pinned]
-    earliest = policy["issued_at"]
-    artifact = None
-    if index:
-        artifact = digest(read(bundle / "artifact", 64 * 1024 * 1024))
-        for stage in STAGES[1:index + 1]:
-            fingerprint, earliest = proof(bundle, stage, policy, pinned, chain[-1], artifact, earliest, now)
-            chain.append(fingerprint)
+    query = "SELECT step, digest, recorded, challenge FROM history WHERE attempt=? ORDER BY step"
     db = sqlite3.connect(path.absolute().as_uri() + "?mode=rw", uri=True)
     try:
+        prior = db.execute(query, (attempt,)).fetchall()
+        message = "replay, gap or changed history"
+        require(len(prior) == index and (not prior or prior[0][1] == pinned), message)
+        fingerprint = pinned
+        artifact = revision = assets = None
+        if index:
+            content = read(bundle / "artifact", 64 * 1024 * 1024)
+            artifact = digest(content)
+            required_hash = policy["requirements"].get("artifact_sha256")
+            require(required_hash is None or required_hash == artifact, "unapproved artifact")
+            if capability == "live_page":
+                require(policy["requirements"]["observation"] == "production_user_session",
+                        "live page needs an observed session")
+                require(len(content) <= 262144, "oversized manifest")
+                assets = decode(content)
+                fields(assets, ("view.js", "view.css", "source.js", "events.json"))
+                for value in assets.values():
+                    hex_string(value, 64)
+            for step, row in enumerate(prior):
+                require(row[:2] == (step, fingerprint), message)
+                fingerprint, revision = proof(bundle, STAGES[step + 1], policy, pinned, row,
+                                              artifact, revision, now, assets)
         with db:
             db.execute("BEGIN IMMEDIATE")
-            prior = db.execute("SELECT step, digest, recorded FROM history WHERE attempt=? ORDER BY step",
-                               (attempt,)).fetchall()
-            require([row[:2] for row in prior] == list(enumerate(chain[:-1])),
-                    "replay, gap or changed history")
-            require(not prior or earliest >= prior[-1][2], "proof predates admission of predecessor")
+            require(db.execute(query, (attempt,)).fetchall() == prior, message)
             recorded = int(time.time())
             require(now <= recorded < policy["expires_at"], "clock changed or policy expired")
-            db.execute("INSERT INTO history VALUES(?,?,?,?)", (attempt, index, chain[-1], recorded))
+            challenge = secrets.token_hex(32)
+            db.execute("INSERT INTO history VALUES(?,?,?,?,?)",
+                       (attempt, index, fingerprint, recorded, challenge))
     finally:
         db.close()
-    return {"capability": capability, "attempt": attempt, "stage": to, "sha256": chain[-1],
-            "policy_sha256": pinned, "artifact_sha256": artifact}
+    return {"capability": capability, "attempt": attempt, "stage": to, "sha256": fingerprint,
+            "policy_sha256": pinned, "artifact_sha256": artifact, "next_challenge": challenge}
 
 
 def main():

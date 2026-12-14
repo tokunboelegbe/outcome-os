@@ -77,10 +77,11 @@ def register(path):
         identifier(name)
         required = {"target", "user_role", "observation", "criteria", "evidence"}
         if name in ("historical", "live_page") or (type(item) is dict and "artifact_sha256" in item):
-            required.add("artifact_sha256")
+            required.update({"artifact_sha256", "revision_sha256"})
         fields(item, required)
         if "artifact_sha256" in item:
             hex_string(item["artifact_sha256"], 64)
+            hex_string(item["revision_sha256"], 64)
         require(item["observation"] in OBSERVATIONS, "invalid observation class")
         fields(item["evidence"], PROOFS)
         criteria = item["criteria"]
@@ -305,6 +306,9 @@ def advance(trust, bundle, capability, attempt, to):
                 require(row[:2] == (step, fingerprint), message)
                 fingerprint, revision = proof(bundle, STAGES[step + 1], policy, pinned, row,
                                               artifact, revision, now, assets)
+            if required_hash is not None:
+                require(digest(revision.encode("ascii")) == policy["requirements"]["revision_sha256"],
+                        "unapproved revision")
         with db:
             db.execute("BEGIN IMMEDIATE")
             require(db.execute(query, (attempt,)).fetchall() == prior, message)

@@ -260,6 +260,7 @@ class Lifecycle(unittest.TestCase):
         self.requirements["target"] = "https://public.example.org/guide"
         self.artifact = encode({k: sha(k.encode()) for k in ("view.js", "view.css", "source.js", "events.json")})
         (self.bundle / "artifact").write_bytes(self.artifact)
+        self.requirements["revision_sha256"] = sha(self.revision.encode("ascii"))
         self.requirements["artifact_sha256"] = sha(self.artifact)
         self.select("production_user_session", "live_page")
         self.through("deployed")
@@ -271,11 +272,22 @@ class Lifecycle(unittest.TestCase):
         self.select("production_installation", "historical")
         with self.assertRaisesRegex(ValueError, "missing field"):
             self.advance("planned")
+        self.requirements["revision_sha256"] = sha(self.revision.encode("ascii"))
         self.requirements["artifact_sha256"] = sha(b"approved release bytes")
         self.select("production_installation", "historical")
         self.advance("planned")
         self.record("implemented")
         with self.assertRaisesRegex(ValueError, "unapproved artifact"):
+            self.advance("implemented")
+
+    def test_approved_bytes_do_not_authorize_an_invented_revision(self):
+        self.requirements.update(artifact_sha256=sha(self.artifact),
+                                 revision_sha256=sha(self.revision.encode("ascii")))
+        self.select("production_installation", "historical")
+        self.advance("planned")
+        self.revision = "f" * 40
+        self.record("implemented")
+        with self.assertRaisesRegex(ValueError, "unapproved revision"):
             self.advance("implemented")
 
     def test_live_provider_receipt(self):

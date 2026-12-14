@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Outcome OS handoff v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "issue", "from", "to", "contract", "expected", "tests", "evidence", "blocker", "next"],
+  "properties": {
+    "protocol": {"enum": ["outcome-os/handoff/1"]},
+    "issue": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+    "from": {"enum": ["framework", "implementation"]},
+    "to": {"enum": ["implementation", "framework"]},
+    "contract": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"},
+    "expected": {"enum": ["install-and-replay", "contract-compatible", "regression-fixed", "access-confirmed", "review-complete"]},
+    "tests": {"enum": ["synthetic-passed", "synthetic-failed", "private-passed", "private-failed", "pending"]},
+    "evidence": {"type": "string", "pattern": "^(synthetic-example|pending|actions-run/[1-9][0-9]{0,15}|pull/[1-9][0-9]{0,9}|issue/[1-9][0-9]{0,9})$"},
+    "blocker": {"enum": ["none", "access", "provider", "interface", "privacy", "authority", "test-failure", "review"]},
+    "next": {"enum": ["verify-privately", "review", "reproduce", "revise-contract", "request-access", "publish-candidate", "confirm-receipt"]}
+  },
+  "not": {"anyOf": [
+    {"properties": {"from": {"const": "framework"}, "to": {"const": "framework"}}},
+    {"properties": {"from": {"const": "implementation"}, "to": {"const": "implementation"}}}
+  ]}
+}

@@ -1,0 +1,12 @@
+{
+  "protocol": "outcome-os/handoff/1",
+  "issue": 42,
+  "from": "framework",
+  "to": "implementation",
+  "contract": "0.1.0",
+  "expected": "install-and-replay",
+  "tests": "pending",
+  "evidence": "synthetic-example",
+  "blocker": "none",
+  "next": "verify-privately"
+}

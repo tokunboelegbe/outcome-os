@@ -1,4 +1,5 @@
 import test from "node:test";
+import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {readManifestTime} from "../historical-time.mjs";
 
@@ -78,4 +79,40 @@ test("impossible calendar dates, rollover aliases and timezone changes are refus
   for (const t of ["2026-02-29T00:00:00+00:00", "2024-04-31T00:00:00+00:00", "2024-01-01T24:00:00+00:00",
     "2024-01-01T01:00:60+00:00", "2024-01-01T01:00:00+01:00", "0000-01-01T00:00:00+00:00",
     "2024-01-01T00:00:00.0001+00:00", "2024-01-01T00:00:00Z"]) refused(line("0", t));
+});
+
+// Compare the exact example as text. Never evaluate code extracted from Markdown.
+async function checkBundledSample(file) {
+  if (file.size > 8192) throw new Error("Expected the small bundled sample.");
+  const decoder = new TextDecoder("utf-8", {ignoreBOM: true, fatal: true});
+  const text = decoder.decode(await file.arrayBuffer());
+  if (!text.endsWith("\n")) throw new Error("Expected the complete original output.");
+  const lines = text.slice(0, -1).split("\n");
+  if (lines.length !== 3) throw new Error("Expected three synthetic sources.");
+  return lines.map(readManifestTime);
+}
+
+test("the guide reads three original rows and preserves exact timestamps", async () => {
+  const guide = readFileSync(new URL("../HISTORICAL-TIME.md", import.meta.url), "utf8");
+  const snippet = guide.split("```js\n")[1].split("\n```")[0];
+  assert.equal(snippet, 'import { readManifestTime } from "./historical-time.mjs";\n\nexport ' +
+    checkBundledSample.toString());
+  const times = ["1735689599999999999", "1735689600000000000", "1735689600000000001"];
+  const sample = times.map(ns => line(ns) + "\n");
+  const result = await checkBundledSample(new File(sample, "synthetic.jsonl"));
+  assert.deepEqual(result.map(r => r.modifiedNs), times);
+  assert.deepEqual(result.map(r => r.matches), [false, true, false]);
+});
+
+test("the guide refuses a BOM, invalid UTF-8 and incomplete or oversized samples", async () => {
+  const row = line("0") + "\n";
+  const sample = row.repeat(3);
+  const bom = new File([new Uint8Array([0xef, 0xbb, 0xbf]), sample], "synthetic.jsonl");
+  assert.equal(await bom.text(), sample); // The previous example lost this distinction.
+  await assert.rejects(checkBundledSample(bom), TypeError);
+  const invalid = new File([new Uint8Array([0xc3]), sample], "synthetic.jsonl");
+  await assert.rejects(checkBundledSample(invalid), TypeError);
+  for (const text of [sample.slice(0, -1), row.repeat(2), row.repeat(4), "x".repeat(8193)]) {
+    await assert.rejects(checkBundledSample(new File([text], "synthetic.jsonl")));
+  }
 });

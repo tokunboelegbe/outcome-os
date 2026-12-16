@@ -25,7 +25,7 @@ or 24. The focused tests need no packages, account, server or business data.
 node --test tests/historical-time.test.mjs
 ```
 
-Expect five passes and no skipped tests. For an end-to-end check, follow the
+Expect seven passes and no skipped tests. For an end-to-end check, follow the
 [development guide](../../skills/historical-data-preparation/README.md) on Linux
 to prepare a copy of the bundled synthetic sample. Keep outputs outside the
 project. Select only that invented sample for a browser test.
@@ -43,13 +43,19 @@ import { readManifestTime } from "./historical-time.mjs";
 
 export async function checkBundledSample(file) {
   if (file.size > 8192) throw new Error("Expected the small bundled sample.");
-  const text = await file.text();
+  const decoder = new TextDecoder("utf-8", {ignoreBOM: true, fatal: true});
+  const text = decoder.decode(await file.arrayBuffer());
   if (!text.endsWith("\n")) throw new Error("Expected the complete original output.");
   const lines = text.slice(0, -1).split("\n");
   if (lines.length !== 3) throw new Error("Expected three synthetic sources.");
   return lines.map(readManifestTime);
 }
 ```
+
+Use the original bytes. The earlier `File.text()` example silently removed a
+leading UTF-8 byte order mark. Here `ignoreBOM: true` preserves that character
+so the reader can reject the altered first line. `fatal: true` rejects invalid
+UTF-8 before it can be replaced with another character.
 
 Supply one original line at a time, without its LF. Do not trim, pretty-print,
 parse or reserialize the file first. The three-row example is a size and count

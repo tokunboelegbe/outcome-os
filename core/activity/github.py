@@ -9,6 +9,13 @@ API = "https://api.github.com/repos/" + REPO
 REPO_ID = 1495863706
 TASKS = {1: "B02", 2: "C09", 3: "C08", 4: "B01", 5: "B03", 6: "B04", 7: "B01", 8: "B09", 9: "B09"}
 HISTORY_PRS = frozenset({7, 9, 11, 13})
+# Additional history requires an exact reviewed PR/ref pair. Never follow a prefix.
+REVIEW_HISTORY = {
+    14: "review/historical-replay",
+    15: "review/contract-rehearsal",
+    16: "review/reply-discovery",
+    17: "review/lovable-time",
+}
 CONCLUSIONS = {"success", "failure", "neutral", "cancelled", "skipped",
                "timed_out", "action_required", "stale", "startup_failure"}
 MAX_RESPONSE = 16 * 1024 * 1024
@@ -116,10 +123,15 @@ def collect(fetch=get):
     heads = {}
     for item in pulls:
         n = item["number"]
-        head = item.get("head", {}).get("repo") or {}
-        if n in HISTORY_PRS and head.get("full_name") == REPO and head.get("id") == REPO_ID:
-            digest = sha(item["head"]["sha"])
-            require(heads.setdefault(n, digest) == digest)
+        head = item.get("head") or {}
+        origin = head.get("repo") or {}
+        if origin.get("full_name") != REPO or origin.get("id") != REPO_ID or origin.get("private", False) is not False:
+            continue
+        if n not in HISTORY_PRS:
+            if n not in REVIEW_HISTORY or origin.get("private") is not False or head.get("ref") != REVIEW_HISTORY[n]:
+                continue
+        digest = sha(head["sha"])
+        require(heads.setdefault(n, digest) == digest)
     for digest in sorted(set(heads.values())):
         read_page("commit", "/commits?per_page=100&sha=" + digest)
     return merge([], [], events)

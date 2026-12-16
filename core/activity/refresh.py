@@ -55,7 +55,7 @@ class Feed:
             tick = 0
             while not stop.is_set():
                 try:
-                    self.refresh(online=(tick % 40 == 0))
+                    self.refresh(online=(tick % 60 == 0))
                 except Exception:
                     # Retain the last trusted snapshot. Never log input or response bodies.
                     print("Refresh failed. Retaining the last accepted snapshot.", file=sys.stderr)

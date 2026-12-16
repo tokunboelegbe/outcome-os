@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Historical Data Preparation 0.1.0 / manifest",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "scope": {
+      "enum": [
+        "synthetic",
+        "private"
+      ]
+    },
+    "access": {
+      "const": "read-only"
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+    },
+    "reference": {
+      "type": "string",
+      "minLength": 1
+    },
+    "filename": {
+      "type": "string",
+      "minLength": 1
+    },
+    "modified_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "modified_ns": {
+      "type": "integer"
+    },
+    "mime_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "schema_version",
+    "scope",
+    "access",
+    "source_id",
+    "reference",
+    "filename",
+    "modified_utc",
+    "modified_ns",
+    "mime_type",
+    "sha256",
+    "size"
+  ],
+  "additionalProperties": false
+}

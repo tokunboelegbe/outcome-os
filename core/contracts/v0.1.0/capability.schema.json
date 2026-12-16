@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://outcome-os.example/v0.1.0/capability.schema.json",
+  "title": "Outcome OS capability 0.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "capability_id",
+    "capability_version",
+    "input_schema",
+    "output_schema",
+    "permissions",
+    "preconditions",
+    "idempotency_key",
+    "expected_result",
+    "verification_method",
+    "limits",
+    "failure_modes",
+    "recovery",
+    "audit_event"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "capability_id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+    },
+    "capability_version": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\\+[0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*)?$(?![\\s\\S])"
+    },
+    "input_schema": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9-]{0,80}\\.schema\\.json$(?![\\s\\S])"
+    },
+    "output_schema": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9-]{0,80}\\.schema\\.json$(?![\\s\\S])"
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 128,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+      },
+      "uniqueItems": true,
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "preconditions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "maxLength": 1024
+      },
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 128
+    },
+    "idempotency_key": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+    },
+    "expected_result": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 1024
+    },
+    "verification_method": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 1024
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_entities",
+        "external_writes",
+        "spend_minor_units"
+      ],
+      "properties": {
+        "max_entities": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "external_writes": {
+          "const": 0
+        },
+        "spend_minor_units": {
+          "const": 0
+        }
+      }
+    },
+    "failure_modes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "maxLength": 1024
+      },
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 128
+    },
+    "recovery": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 1024
+    },
+    "audit_event": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Historical Data Preparation 0.1.0 / generic",
+  "type": "object",
+  "required": [
+    "entity_id"
+  ],
+  "minProperties": 2,
+  "maxProperties": 100,
+  "properties": {
+    "entity_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$(?![\\s\\S])"
+    }
+  },
+  "propertyNames": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9_]{0,62}$(?![\\s\\S])"
+  },
+  "additionalProperties": {
+    "type": [
+      "string",
+      "null"
+    ]
+  }
+}

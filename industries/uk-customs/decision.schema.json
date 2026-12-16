@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://outcome-os.example/uk-customs/v0.1.1/decision.schema.json",
+  "title": "UK intake rehearsal decision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "simulation", "release_authorized", "external_actions", "status", "holds", "draft"],
+  "properties": {
+    "version": {"const": "0.1.1"},
+    "simulation": {"const": true},
+    "release_authorized": {"const": false},
+    "external_actions": {"const": []},
+    "input_sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$"},
+    "status": {"enum": ["hold", "synthetic_draft"]},
+    "holds": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[a-z_.]+$", "maxLength": 80},
+      "uniqueItems": true
+    },
+    "draft": {}
+  },
+  "if": {"properties": {"status": {"const": "hold"}}},
+  "then": {"properties": {"draft": {"type": "null"}, "holds": {"minItems": 1}}},
+  "else": {
+    "required": ["input_sha256"],
+    "properties": {
+      "holds": {"maxItems": 0},
+      "draft": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["currency", "confirmed", "estimated", "total", "deposit_included", "balance_after_deposit"],
+        "properties": {
+          "currency": {"const": "XTS"},
+          "confirmed": {
+            "type": "object",
+            "required": ["base", "complexity"],
+            "maxProperties": 2,
+            "additionalProperties": {"$ref": "#/$defs/charge"}
+          },
+          "estimated": {
+            "type": "object",
+            "required": ["duty", "vat", "carrier", "port", "haulage", "other"],
+            "maxProperties": 6,
+            "additionalProperties": {"$ref": "#/$defs/charge"}
+          },
+          "total": {"$ref": "#/$defs/total"},
+          "deposit_included": {"$ref": "#/$defs/charge"},
+          "balance_after_deposit": {"$ref": "#/$defs/total"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "charge": {"type": "integer", "minimum": 0, "maximum": 1000000000},
+    "total": {"type": "integer", "minimum": 0, "maximum": 8000000000}
+  }
+}

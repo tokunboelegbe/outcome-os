@@ -1,0 +1,13 @@
+{
+  "schema_version": "0.1.0",
+  "adapter_id": "syn-adapter",
+  "supported_operations": ["intake.validate"],
+  "auth_flow": "mock",
+  "mode": "sandbox",
+  "operation": "intake.validate",
+  "input_validated": true,
+  "idempotency_key": "syn-shipment-001.v1",
+  "status": "succeeded",
+  "reconciliation_required": false,
+  "evidence_refs": ["syn-evidence-001"]
+}

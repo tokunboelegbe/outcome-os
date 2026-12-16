@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Prepare historical records locally with Outcome OS, review a synthetic quality report and test a Lovable intake flow.">
+  <title>Prepare historical data | Outcome OS docs</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="guide.js"></script>
+</head>
+<body>
+<a class="skip" href="#start">Skip to guide</a>
+<header>
+  <div class="bar">
+    <a class="brand" href="#start" aria-label="Outcome OS home">
+      <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+        <circle cx="15" cy="15" r="12" stroke="currentColor" stroke-width="4"/>
+        <circle cx="15" cy="15" r="5" fill="currentColor"/>
+        <path d="M15 15 28 2" stroke="currentColor" stroke-width="4"/>
+      </svg>
+      Outcome OS
+    </a>
+    <span class="docs">Documentation</span>
+    <a class="jump" href="#lovable">Lovable sandbox <span aria-hidden="true">↓</span></a>
+    <button class="menu" aria-controls="guide" aria-expanded="false" hidden>Menu</button>
+  </div>
+</header>
+<div class="layout">
+  <aside id="guide">
+    <nav aria-label="Guide">
+      <h2>Get started</h2>
+      <a href="#start" aria-current="location">Overview</a>
+      <a href="#install">Run the sample</a>
+      <a href="#review">Read the report</a>
+      <h2>Build</h2>
+      <a href="#lovable">Lovable sandbox</a>
+      <a href="#customs">UK customs example</a>
+      <a href="#agents">Agents &amp; integrations</a>
+      <h2>Maintain</h2>
+      <a href="#recovery">Updates &amp; recovery</a>
+      <a href="#contribute">Contribute</a>
+    </nav>
+    <p class="edition">Contract v0.1.0</p>
+  </aside>
+  <main>
+    <section id="start">
+      <div class="eyebrow">Quick start</div>
+      <h1>Prepare historical data</h1>
+      <p class="lead">Turn a folder of records into a quality report. Trace each field back to its source and see which details still need a decision.</p>
+      <figure>
+        <svg class="flow" viewBox="0 0 780 210" role="img" aria-label="Three synthetic source files produce two linked records and one report with issues to review.">
+          <defs>
+            <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+              <circle r="1" cx="8" cy="8" fill="#476964"/>
+            </pattern>
+            <g id="file" stroke-width="2">
+              <path d="M0 0H34L49 15V64H0Z" fill="#112c2a"/>
+              <path d="M34 0V15H49 M10 28H37 M10 36H37 M10 44H26"/>
+            </g>
+            <g id="row" stroke-width="2">
+              <rect width="92" height="32" rx="5" fill="#112c2a"/>
+              <circle cx="16" cy="16" r="5" fill="#99e0c5"/>
+              <path d="M31 12H76 M31 20H57"/>
+            </g>
+          </defs>
+          <rect width="780" height="210" fill="url(#grid)"/>
+          <g stroke="#61958b" stroke-width="1.6" fill="none">
+            <path d="M155 61H205Q223 61 235 76L246 88Q258 103 275 103H343 M155 103H305 M155 133H202Q223 133 246 113Q258 103 271 103" transform="translate(0 -12)"/>
+            <path d="M436 69H495Q514 69 530 85Q539 91 554 91H618 M436 113H495Q514 113 530 97Q539 91 554 91"/>
+          </g>
+          <g fill="#a2efce">
+            <circle cx="200" cy="49" r="3.5"/><circle cx="269" cy="91" r="3.5"/><circle cx="204" cy="121" r="3.5"/>
+            <circle cx="500" cy="69" r="3.5"/><circle cx="550" cy="91" r="3.5"/>
+            <path d="M332 85 343 91 332 97Z M605 85 616 91 605 97Z"/>
+          </g>
+          <g stroke="#a2ead0" fill="none" stroke-linejoin="round">
+            <use href="#file" x="119" y="42"/>
+            <use href="#file" x="103" y="58"/>
+            <use href="#file" x="87" y="74"/>
+            <use href="#row" x="344" y="53"/><use href="#row" x="344" y="97"/>
+            <rect x="618" y="47" width="72" height="88" rx="5" fill="#173f38" stroke-width="2"/>
+            <path d="M631 65H677 M631 75H662 M649 94H677 M649 113H677" stroke-width="2"/>
+            <path d="m631 93 5 5 7-10" stroke-width="3"/>
+            <circle cx="637" cy="113" r="6" fill="#ffd39a" stroke="none"/>
+          </g>
+          <g fill="#e2f1eb" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="500">
+            <text x="128" y="176">3 source files</text>
+            <text x="390" y="176">2 records</text>
+            <text x="654" y="176">1 report</text>
+          </g>
+        </svg>
+      </figure>
+      <p class="note">This example runs locally on synthetic files. Keep customer records, prices and credentials in your own protected systems.</p>
+    </section>
+
+    <section id="install">
+      <h2>Run the sample</h2>
+      <p>Try the <a href="https://github.com/tokunboelegbe/outcome-os/releases/tag/historical-data-preparation-v0.1.0-rc.1">Historical Data Preparation prerelease</a> on synthetic files. You need Linux, a private account without administrator privileges, Python 3.11 or newer, curl, sha256sum, grep, diff and a local filesystem supporting <code>renameat2</code>. After the download, the skill runs offline.</p>
+      <h3>Download and check the public ZIP</h3>
+      <p>Use a new private directory with no concurrent writers. Paste the full block in Bash or Dash, including the last RC1 line. This saves the <a href="https://github.com/tokunboelegbe/outcome-os/archive/b429eb420a23fa15e0b8fd806b7a360ae2c1df6d.zip">pinned commit ZIP</a> as <code>component.zip</code> and verifies it before extraction. Stop if the checksum differs. GitHub’s automatic tag archives have different checksums and paths.</p>
+      <div class="snippet">
+        <button class="copy" hidden>Copy</button>
+        <pre id="public-install">sh -s &lt;&lt;'RC1'
+set -eu
+unset CDPATH
+umask 077
+commit=b429eb420a23fa15e0b8fd806b7a360ae2c1df6d
+mkdir trial
+test ! -e component.zip
+test ! -L component.zip
+curl -q -fLsS --proto '=https' --max-filesize 1048576 "https://github.com/tokunboelegbe/outcome-os/archive/$commit.zip" -o component.zip
+echo '87098f4d6cb8fef6980667a652faf23d81cb45173d82c7ac858c2ddf6de91fcc  component.zip' | sha256sum -c -
+python3 -I -S -B -m zipfile -e component.zip trial
+run=$(cd -P trial &amp;&amp; pwd -P)
+cd -P "trial/outcome-os-$commit/skills/historical-data-preparation"
+sha256sum examples/synthetic/* &gt; "$run/sources"
+python3 -I -S -B -m unittest discover -s tests -v &gt; "$run/tests.log" 2&gt;&amp;1 || {
+  cat "$run/tests.log" &gt;&amp;2
+  exit 1
+}
+cat "$run/tests.log"
+test "$(grep -c ' \.\.\. ok$' "$run/tests.log")" -eq 12
+for name in first second; do
+  python3 -I -S -B scripts/prepare.py --scope synthetic --source examples/synthetic --authorize examples/synthetic --output "$run/$name"
+  sha256sum -c "$run/sources"
+done
+diff -r "$run/first" "$run/second"
+cd -P "$run/first"
+echo '980c9db457b44efcf88ff69850fa02def6df7f85270b5ff0fb5fa7625e20ee6d  records.jsonl' | sha256sum -c -
+cat report.md
+echo 'RC1 synthetic replay passed.'
+RC1</pre>
+      </div>
+      <p>Require exit zero, 12 passing tests and <strong>RC1 synthetic replay passed.</strong> The public RC1 archive and the 44-test development build are separate. The older instructions could hide a test failure inside a shell conditional. Preserve any uncertain attempt and start fresh. Inspect <code>trial/first/report.md</code> and <code>trial/second/report.md</code>. For optional further checks, open <code>skills/historical-data-preparation/</code> inside the extracted trial tree.</p>
+      <details>
+        <summary>Using a locally built ZIP instead?</summary>
+        <p>The framework builder produces <code>historical-data-preparation-0.1.0.zip</code>. Compare its <code>sha256sum</code> with the trusted digest for that exact build. After a match, extract it in a fresh directory and open <code>historical-data-preparation/</code>. The public ZIP checksum above applies only to the GitHub download.</p>
+      </details>
+      <div class="options" hidden>
+        <button aria-pressed="true" aria-controls="agent">With an agent</button>
+        <button aria-pressed="false" aria-controls="terminal">Command line</button>
+      </div>
+      <div id="agent">
+        <h3>Give your agent this instruction</h3>
+        <p>Open the extracted skill folder in a private workspace. Ask your coding agent to run the built-in example.</p>
+        <div class="snippet">
+          <button class="copy" hidden>Copy</button>
+          <pre class="prompt">Read SKILL.md in this folder. Run only the synthetic sample in examples/synthetic. Write the report to a new temporary folder outside the source. Compare the original hashes before and after. Show the issues and the evidence for each one. Keep everything local.</pre>
+        </div>
+      </div>
+      <div id="terminal">
+        <h3>Run from the extracted skill directory</h3>
+        <p>In a full checkout, open <code>skills/historical-data-preparation/</code>. Use a fresh output path for each rehearsal.</p>
+        <div class="snippet">
+          <button class="copy" hidden>Copy</button>
+          <pre>run=$(mktemp -d) &amp;&amp;
+python3 -I -S scripts/prepare.py \
+  --source examples/synthetic \
+  --authorize examples/synthetic \
+  --output "$run/report" \
+  --scope synthetic &amp;&amp;
+cat "$run/report/report.md"</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="review">
+      <h2>Read the report</h2>
+      <p>Start with <code>report.md</code>. Expect a duplicate pair, a disagreement and a missing value. The two underlying records remain separate.</p>
+      <dl>
+        <div><dt>Originals</dt><dd>Use <code>manifest.jsonl</code> to trace each source, including separate copies. Compare the hashes to the untouched originals.</dd></div>
+        <div><dt>Fields</dt><dd>Inspect <code>records.jsonl</code> for field evidence. An earlier decision can be wrong. Require independent evidence before accepting it.</dd></div>
+        <div><dt>Exceptions</dt><dd>Open <code>issues.jsonl</code> to investigate missing or conflicting values. Keep disputed facts unresolved until the evidence supports a correction.</dd></div>
+      </dl>
+      <p>Use this prerelease for synthetic evaluation only. It skips blank JSONL lines before checking the 1 MiB line limit and can treat a repeated CSV header as a record. Before any private evaluation, obtain owner authorization, confirm retention rules and check that the selected build enforces the required limits. Keep private reports and records out of public fixtures.</p>
+    </section>
+
+    <section id="lovable">
+      <div class="eyebrow">Developer guide</div>
+      <h2>Lovable sandbox</h2>
+      <p>Test shipment intake separately from historical preparation. The template generates two synthetic cases. This page simulates the receipt logic in memory and sends nothing to a server.</p>
+      <div class="demo">
+        <div class="demo-head"><strong>Shipment intake</strong><button id="reset" type="button">Reset</button></div>
+        <div class="inputs">
+          <label>Case<select id="fixture"><option value="invoice">Invoice present</option><option value="missing">Invoice missing</option></select></label>
+          <label>Source<select id="channel"><option value="web">Web</option><option value="import">Import</option></select></label>
+          <button id="submit" type="button">Simulate intake</button>
+        </div>
+        <output aria-live="polite" id="status">Choose a case to see its first receipt.</output>
+      </div>
+      <p>Repeat the same submission to replay its receipt. Switch the source for that case to trigger a conflict. A missing invoice blocks the shipment.</p>
+      <h3>Test the actual database migration</h3>
+      <p>From the full repository with Node 22 or 24, run the local PostgreSQL tests. These use simulated identity claims. They check row isolation, replay, revocation and backup restoration.</p>
+      <div class="snippet">
+        <button class="copy" hidden>Copy</button>
+        <pre>cd templates/lovable &amp;&amp;
+npm ci --ignore-scripts --no-fund &amp;&amp;
+npm test</pre>
+      </div>
+      <p>For a hosted trial, have the app owner isolate a test database and review <code>templates/lovable/README.md</code>. Confirm sign-in, policy enforcement and restore behavior in that environment before relying on it. A branch alone does not isolate live data.</p>
+    </section>
+
+    <section id="customs">
+      <h2>UK customs example</h2>
+      <p>An invoice can start intake. Collection still depends on independently confirmed customs, carrier, port and applicable regulatory clearances. See <code>industries/uk-customs/</code> for the synthetic checks. No example grants legal authority, pays charges or releases goods.</p>
+    </section>
+
+    <section id="agents">
+      <h2>Agents &amp; integrations</h2>
+      <p>Start a compatible coding agent in the reviewed workspace. Point it to <code>AGENTS.md</code> and the skill instructions. Allow read-only source access and a separate output directory. Keep provider authorization and secrets under the business owner's control.</p>
+      <p>Make a configuration change by asking for a proposal. For example, “Require an invoice before review. Show the affected cases and add a regression test.” Review the resulting diff and synthetic replay through a pull request. A proposal never grants deployment permission.</p>
+      <p>Workspace, CRM, payments, bookkeeping and customs integrations each need a separately verified sandbox connection. No live service is connected by this guide.</p>
+    </section>
+
+    <section id="recovery">
+      <h2>Updates &amp; recovery</h2>
+      <ol>
+        <li>Pin the current revision and verify a protected backup, including data and configuration.</li>
+        <li>Read migration notes. Install the reviewed update separately and rerun the synthetic checks.</li>
+        <li>If results differ unexpectedly, stop. Retain evidence, restore the prior package and reconcile records before retrying. Reverting app code leaves database changes in place.</li>
+      </ol>
+    </section>
+
+    <section id="contribute">
+      <h2>Contribute</h2>
+      <p>At the start of each run, check the issue queue using <code>governance/coordination.md</code>. Claim an issue before editing shared files. Include the expected outcome, contract version and a minimal synthetic case. Submit a focused branch for independent review. Share test results and the next action through the issue. Keep private material out of commit history and logs.</p>
+      <a href="#start">Back to the start ↑</a>
+    </section>
+  </main>
+</div>
+</body>
+</html>

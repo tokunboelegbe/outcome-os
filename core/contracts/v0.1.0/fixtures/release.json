@@ -1,0 +1,9 @@
+{
+  "schema_version": "0.1.0",
+  "version": "0.1.0-rc.1",
+  "commit": "1234567890abcdef1234567890abcdef12345678",
+  "compatible_schemas": ["0.1.0"],
+  "migration_impact": "Synthetic example only. No migration.",
+  "test_evidence": ["syn-test-001"],
+  "recovery": "Restore the previous mappings and replay synthetic fixtures."
+}

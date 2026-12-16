@@ -1,0 +1,27 @@
+{
+  "shipment": "syn-shipment-001",
+  "observations": {
+    "workspace.document": {
+      "document_id": "syn-adapters-invoice-001",
+      "sha256": "b3cc0475bb78a5026098858e9889acf666d31062d513d303314eca31d36e72f2"
+    },
+    "highlevel.inquiry": {
+      "inquiry_id": "syn-inquiry-001",
+      "channel": "web"
+    },
+    "stripe.payment": {
+      "payment_id": "syn-payment-001",
+      "gross_minor": 100,
+      "fee_minor": 1,
+      "currency": "GBP",
+      "state": "settled"
+    },
+    "bkper.entry": {
+      "entry_id": "syn-entry-001",
+      "payment_id": "syn-payment-001",
+      "net_minor": 99,
+      "currency": "GBP",
+      "state": "posted"
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://outcome-os.example/v0.1.0/evidence.schema.json",
+  "title": "Outcome OS evidence 0.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "evidence_id",
+    "source_ref",
+    "sha256",
+    "field_path",
+    "observed_at",
+    "verification_state",
+    "scope"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "evidence_id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+    },
+    "source_ref": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$(?![\\s\\S])"
+    },
+    "sha256": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
+    },
+    "field_path": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 1024
+    },
+    "observed_at": {
+      "type": "string",
+      "maxLength": 27,
+      "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,6})?Z$(?![\\s\\S])",
+      "format": "date-time"
+    },
+    "verification_state": {
+      "enum": [
+        "verified",
+        "inferred",
+        "conflicting",
+        "unknown"
+      ]
+    },
+    "scope": {
+      "enum": [
+        "synthetic",
+        "private"
+      ]
+    }
+  }
+}

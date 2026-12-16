@@ -103,27 +103,59 @@ def discover(repo, fetch=get):
     require(info["private"] is False and info["full_name"].lower() == repo.lower())
     repo_id = number(info["id"])
     inbox = {}
+    parents = {}
+    counts = {}
+    replies = {}
     for row in pages(base, "issues?state=open&sort=created&direction=asc", fetch):
         n = number(row["number"])
         kind = "pull" if "pull_request" in row else "issue"
         url = f"https://github.com/{repo}/{'pull' if kind == 'pull' else 'issues'}/{n}"
         labels = sorted(LABELS.intersection(label["name"] for label in row["labels"]))
-        inbox[f"{kind}/{n}"] = {
-            "url": url, "labels": labels, "revision": digest([row["updated_at"], row.get("comments")])
+        key = f"{kind}/{n}"
+        parent = f"{base}/issues/{n}".lower()
+        require(parent not in parents)
+        parents[parent] = key
+        replies[key] = []
+        count = row["comments"]
+        require(type(count) is int and count >= 0)
+        counts[key] = count
+        inbox[key] = {
+            "url": url, "labels": labels, "revision": digest([row["updated_at"], count])
         }
+    issue_url = re.compile(re.escape(base.lower()) + r"/issues/([1-9][0-9]{0,18})")
+    seen = set()
     for row in pages(base, "issues/comments", fetch):
+        cid = number(row["id"])
+        require(cid not in seen and type(row["body"]) is str)
+        seen.add(cid)
+        parent = row["issue_url"].lower()
+        match = issue_url.fullmatch(parent)
+        require(match is not None)
+        n = number(int(match[1]))
+        author = row["user"]
+        sender = None if author is None else number(author["id"])
+        key = parents.get(parent)
+        if key in counts:
+            counts[key] -= 1
         try:
             msg = handoff(row["body"])
         except (TypeError, ValueError, RecursionError):
-            continue  # Ordinary prose, malformed or unsupported versions are never relayed.
-        n = msg["issue"]
-        if row["issue_url"].lower() != f"{base}/issues/{n}".lower():
-            continue
-        cid = number(row["id"])
-        inbox[f"handoff/{cid}"] = {
-            "url": f"https://github.com/{repo}/issues/{n}#issuecomment-{cid}",
-            "sender_id": number(row["user"]["id"]), "untrusted": msg,
-        }
+            msg = None
+        if msg and msg["issue"] == n:
+            require(sender is not None)
+            inbox[f"handoff/{cid}"] = {
+                "url": f"https://github.com/{repo}/issues/{n}#issuecomment-{cid}",
+                "sender_id": sender, "untrusted": msg,
+            }
+        elif key:
+            # An edit can leave both parent timestamp and comment count unchanged.
+            # Fold opaque reply fingerprints into the parent, never relay prose.
+            body_hash = hashlib.sha256(row["body"].encode("utf-8")).hexdigest()
+            replies[key].append([cid, sender, body_hash])
+    require(not any(counts.values()))  # The feeds may have changed between requests.
+    for key, items in replies.items():
+        if items:
+            inbox[key]["revision"] = digest([inbox[key]["revision"], sorted(items)])
     for row in pages(base, "releases", fetch):
         if row["draft"] or not row["published_at"]:
             continue
@@ -138,6 +170,56 @@ def discover(repo, fetch=get):
     return repo_id, inbox
 
 
+def check_snapshot(snapshot):
+    require(type(snapshot) is dict)
+    for key, value in snapshot.items():
+        item = re.fullmatch(r"(?:issue|pull|release|handoff)/([1-9][0-9]{0,18})", key)
+        require(item is not None)
+        number(int(item[1]))
+        require(type(value) is str and re.fullmatch("[0-9a-f]{64}", value))
+
+
+def batch_digest(state, snapshot, nonce):
+    # Identify one uninterrupted transition. Reappearing work needs a new receipt.
+    return digest(["outcome-os/inbox/2", state["repo"], state["repo_id"],
+                   state["acked"], snapshot, nonce])
+
+
+def check_state(state, repo):
+    require(type(state) is dict and set(state) - {"pending"} ==
+            {"version", "repo", "repo_id", "acked"})
+    version = state["version"]
+    require(type(version) is int and version in (1, 2) and state["repo"] == repo)
+    number(state["repo_id"])
+    check_snapshot(state["acked"])
+    if "pending" not in state:
+        return
+    pending = state["pending"]
+    fields = {"receipt", "snapshot"} if version == 1 else {"receipt", "snapshot", "nonce"}
+    require(type(pending) is dict and set(pending) == fields)
+    current = pending["snapshot"]
+    check_snapshot(current)
+    if state["acked"] == current:
+        require(pending["receipt"] is None and pending.get("nonce") is None)
+    elif version == 1:
+        # Old digests do not identify a unique delivery. Only a poll can migrate them.
+        require(pending["receipt"] == digest([repo, state["repo_id"], current]))
+    else:
+        nonce = pending["nonce"]
+        require(type(nonce) is str and re.fullmatch("[0-9a-f]{32}", nonce))
+        require(pending["receipt"] == batch_digest(state, current, nonce))
+
+
+def next_pending(state, current):
+    if state["acked"] == current:
+        return {"receipt": None, "snapshot": current, "nonce": None}
+    previous = state.get("pending")
+    if state["version"] == 2 and previous and previous["snapshot"] == current:
+        return previous
+    nonce = os.urandom(16).hex()
+    return {"receipt": batch_digest(state, current, nonce), "snapshot": current, "nonce": nonce}
+
+
 def update(path, repo, receipt=None, fetch=get):
     """One state file per consumer. Lock covers discovery, compare and atomic replace."""
     require(path.is_absolute() and path.parent == path.parent.resolve())
@@ -147,13 +229,13 @@ def update(path, repo, receipt=None, fetch=get):
     fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        state = {"version": 1, "repo": repo, "acked": {}}
+        state = {"version": 2, "repo": repo, "acked": {}}
         if path.exists() or path.is_symlink():
             mode = path.lstat()
             require(stat.S_ISREG(mode.st_mode) and mode.st_uid == os.getuid()
                     and not mode.st_mode & 0o077)
             state = json.loads(path.read_bytes(), object_pairs_hook=unique)
-            require(state["version"] == 1 and state["repo"] == repo)
+            check_state(state, repo)
         if receipt is None:
             repo_id, inbox = discover(repo, fetch)
             require(state.get("repo_id", repo_id) == repo_id)
@@ -161,12 +243,15 @@ def update(path, repo, receipt=None, fetch=get):
             current = {key: digest(item) for key, item in inbox.items()}
             changes = {k: v for k, v in inbox.items() if state["acked"].get(k) != current[k]}
             removed = sorted(set(state["acked"]) - set(current))
-            batch = digest([repo, repo_id, current]) if changes or removed else None
-            state["pending"] = {"receipt": batch, "snapshot": current}
-            result = {"repo": repo, "receipt": batch, "changes": changes, "removed": removed}
+            state["pending"] = next_pending(state, current)
+            state["version"] = 2
+            result = {"repo": repo, "receipt": state["pending"]["receipt"],
+                      "changes": changes, "removed": removed}
         else:
+            require(state["version"] == 2 and "pending" in state)
             pending = state["pending"]
-            require(re.fullmatch("[0-9a-f]{64}", receipt) and receipt == pending["receipt"])
+            require(type(receipt) is str and re.fullmatch("[0-9a-f]{64}", receipt)
+                    and receipt == pending["receipt"])
             state["acked"] = pending["snapshot"]
             del state["pending"]
             result = {"repo": repo, "acknowledged": receipt}

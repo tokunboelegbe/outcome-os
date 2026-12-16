@@ -32,8 +32,8 @@ class ExchangeTest(unittest.TestCase):
         ]
         self.comments = [
             {"id": 7, "user": {"id": 123}, "issue_url": BASE + "/issues/42", "body": json.dumps(EXAMPLE)},
-            {"id": 8, "issue_url": BASE + "/issues/43", "body": json.dumps(EXAMPLE)},
-            {"id": 9, "issue_url": BASE + "/issues/42", "body": "LEAK"},
+            {"id": 8, "user": {"id": 123}, "issue_url": BASE + "/issues/43", "body": json.dumps(EXAMPLE)},
+            {"id": 9, "user": {"id": 456}, "issue_url": BASE + "/issues/42", "body": "LEAK"},
         ]
         self.releases = [
             {"id": 4, "draft": True},
@@ -42,6 +42,9 @@ class ExchangeTest(unittest.TestCase):
         ]
 
     def fetch(self, url):
+        for parent in self.issues:
+            link = f"{BASE}/issues/{parent['number']}"
+            parent["comments"] = sum(row["issue_url"] == link for row in self.comments)
         return {
             BASE: self.repo,
             BASE + "/issues?state=open&sort=created&direction=asc&per_page=100&page=1": self.issues,
@@ -144,6 +147,141 @@ class ExchangeTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.poll(old["receipt"])
         self.assertEqual(new, self.poll())
+
+    def test_reappearing_release_needs_a_new_ack(self):
+        first = self.poll()
+        self.poll(first["receipt"])
+        release = self.releases.pop()
+        removal = self.poll()
+        self.assertEqual(removal["removed"], ["release/5"])
+        self.poll(removal["receipt"])
+        self.releases.append(release)
+        returned = self.poll()
+        self.assertEqual(list(returned["changes"]), ["release/5"])
+        self.assertNotEqual(first["receipt"], returned["receipt"])
+        self.reject_ack(first["receipt"])
+        self.assertEqual(self.poll(), returned)
+        self.poll(returned["receipt"])
+        self.reject_ack(returned["receipt"])
+        self.assertIsNone(self.poll()["receipt"])
+
+    def reject_ack(self, receipt):
+        old = self.state.read_bytes()
+        with self.assertRaises(ValueError):
+            queue.update(self.state, REPO, receipt, fetch=lambda _: self.fail("ack fetched"))
+        self.assertEqual(old, self.state.read_bytes())
+
+    def test_changed_then_restored_handoff_invalidates_old_receipt(self):
+        initial = self.poll()
+        comment = self.comments.pop(0)
+        middle = self.poll()
+        self.comments.insert(0, comment)
+        final = self.poll()
+        self.assertEqual(initial["changes"], final["changes"])
+        self.assertEqual(len({row["receipt"] for row in (initial, middle, final)}), 3)
+        self.reject_ack(initial["receipt"])
+        self.reject_ack(middle["receipt"])
+        self.assertEqual(final, self.poll())
+
+    def test_independent_inboxes_cannot_ack_each_other(self):
+        batch = self.poll()
+        second = self.state.with_name("other.json")
+        other = queue.update(second, REPO, fetch=self.fetch)
+        self.assertEqual(batch["changes"], other["changes"])
+        self.assertNotEqual(batch["receipt"], other["receipt"])
+        self.reject_ack(other["receipt"])
+
+    def test_pending_corruption_is_preserved_on_poll_and_ack(self):
+        batch = self.poll()
+        original = self.state.read_bytes()
+        for key in ("repo_id", "acked", "item", "receipt", "nonce", "version", "empty"):
+            state = json.loads(original)
+            pending = state["pending"]
+            if key == "repo_id":
+                state["repo_id"] += 1
+            elif key == "acked":
+                state["acked"]["issue/42"] = "a" * 64
+            elif key == "item":
+                pending["snapshot"].pop("release/5")
+            elif key == "receipt":
+                pending["receipt"] = "b" * 64
+            elif key == "nonce":
+                pending["nonce"] = "a" * 32
+            elif key == "version":
+                state["version"] = True
+            else:
+                state["acked"] = pending["snapshot"]
+            with self.subTest(key=key):
+                self.state.write_text(json.dumps(state))
+                self.reject_ack(batch["receipt"])
+                old = self.state.read_bytes()
+                with self.assertRaises(ValueError):
+                    queue.update(self.state, REPO, fetch=lambda _: self.fail("poll fetched"))
+                self.assertEqual(self.state.read_bytes(), old)
+
+    def test_legacy_migration_never_acknowledges_unconfirmed_work(self):
+        initial = self.poll()
+        baseline = json.loads(self.state.read_bytes())["pending"]["snapshot"]
+        saved = baseline.copy()
+        saved.pop("release/5")
+        legacy = queue.digest([REPO, self.repo["id"], baseline])
+        state = dict(version=1, repo=REPO, repo_id=self.repo["id"], acked=saved,
+                     pending=dict(receipt=legacy, snapshot=baseline))
+        self.state.write_text(json.dumps(state))
+        self.reject_ack(legacy)
+        old = self.state.read_bytes()
+        with self.assertRaises(TimeoutError):
+            queue.update(self.state, REPO, fetch=lambda _: (_ for _ in ()).throw(TimeoutError()))
+        self.assertEqual(old, self.state.read_bytes())
+        migrated = self.poll()
+        self.assertEqual(list(migrated["changes"]), ["release/5"])
+        self.assertNotEqual(migrated["receipt"], legacy)
+        self.assertEqual(json.loads(self.state.read_bytes())["acked"], saved)
+        self.reject_ack(legacy)
+        self.reject_ack(initial["receipt"])
+        self.assertEqual(migrated, self.poll())
+        self.poll(migrated["receipt"])
+        self.assertIsNone(self.poll()["receipt"])
+
+    def test_legacy_idle_migrates_without_replaying_handled_items(self):
+        self.poll()
+        baseline = json.loads(self.state.read_bytes())["pending"]["snapshot"]
+        for idle in (False, True):
+            state = dict(version=1, repo=REPO, repo_id=self.repo["id"], acked=baseline)
+            if idle:
+                state["pending"] = dict(receipt=None, snapshot=baseline)
+            self.state.write_text(json.dumps(state))
+            self.assertEqual(self.poll(), dict(repo=REPO, changes={}, removed=[], receipt=None))
+            self.assertEqual(json.loads(self.state.read_bytes())["version"], 2)
+            self.reject_ack("0" * 64)
+
+    def test_impossible_item_ids_do_not_migrate(self):
+        for key in ("release/0", "issue/01", "pull/9223372036854775808",
+                    "handoff/9999999999999999999", "unknown/42"):
+            with self.subTest(key=key):
+                state = dict(version=1, repo=REPO, repo_id=12, acked={key: "a" * 64})
+                self.state.write_text(json.dumps(state))
+                self.state.chmod(0o600)
+                original = self.state.read_bytes()
+                with self.assertRaises(ValueError):
+                    self.poll()
+                self.assertEqual(original, self.state.read_bytes())
+
+    def test_removal_only_retry_after_idle_boundary(self):
+        self.poll(self.poll()["receipt"])
+        item = self.releases.pop()
+        first = self.poll()
+        self.assertEqual(first["changes"], {})
+        self.assertEqual(first["removed"], ["release/5"])
+        self.releases.append(item)
+        self.assertIsNone(self.poll()["receipt"])
+        self.releases.pop()
+        second = self.poll()
+        self.assertEqual(second["removed"], ["release/5"])
+        self.reject_ack(first["receipt"])
+        self.assertEqual(self.poll(), second)
+        self.poll(second["receipt"])
+        self.assertIsNone(self.poll()["receipt"])
 
     def test_failed_poll_preserves_receipt_and_public_identity(self):
         current = self.poll()

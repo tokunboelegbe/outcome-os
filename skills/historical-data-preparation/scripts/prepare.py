@@ -22,8 +22,16 @@ VERSION = "0.1.0"
 MAX_BYTES = 32 * 1024 * 1024
 MAX_ENTRIES = 2048
 MAX_CELLS = 50000
+MAX_COLUMNS = 100
+MAX_VALUE_BYTES = 8192
+MAX_JSON_LINE = 1024 * 1024
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
 FIELD = re.compile(r"[a-z][a-z0-9_]{0,62}")
+# Unicode 17.0 PropList.txt, White_Space. Python's default strip() also
+# removes U+001C through U+001F, which can hide distinct field values.
+VALUE_PADDING = ("\t\n\v\f\r \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006"
+                 "\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000")
+EMPTY_CELL = VALUE_PADDING + "\x1c\x1d\x1e\x1f"
 UK_FIELDS = {"invoice_ref", "declaration_ref", "payment_ref", "release_ref", "delivery_ref"}
 CSV_SHA = "8c094a053ec261a62e6218f5a757c95d638b1315421927fba6015f8461c84c3a"
 SAMPLE = {
@@ -56,12 +64,20 @@ def absolute(path):
     return result
 
 
-def open_dir(path):
-    """Walk from the filesystem root, refusing links in all components."""
-    fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+def open_dir(path, *, listing=True):
+    """Keep ancestors as path handles. Only the selected directory needs a listing."""
+    check(path.anchor == "/" and ".." not in path.parts)
+    flags = os.O_DIRECTORY | os.O_NOFOLLOW
+    fd = os.open("/", flags | os.O_PATH)
     try:
+        # Each subsequent lookup still requires search permission on the parent.
+        # O_DIRECTORY with O_NOFOLLOW rejects a link even with O_PATH.
         for name in path.parts[1:]:
-            child = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+            child = os.open(name, flags | os.O_PATH, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        if listing:
+            child = os.open(".", flags | os.O_RDONLY, dir_fd=fd)
             os.close(fd)
             fd = child
         return fd
@@ -78,10 +94,21 @@ def read_file(parent, name, limit, private=False):
     fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
     with os.fdopen(fd, "rb") as stream:
         check(os.path.samestat(before, os.fstat(fd)))
-        data = stream.read(limit + 1)
+        # Probe one byte past this file, without allocating the entire batch budget.
+        data = stream.read(before.st_size + 1)
         after = os.fstat(fd)
         check(len(data) == before.st_size and before.st_ctime_ns == after.st_ctime_ns)
         return data, after
+
+
+def modified_utc(timestamp_ns):
+    """Preserve the filesystem timestamp even within one nanosecond of midnight."""
+    seconds, fraction = divmod(timestamp_ns, 1_000_000_000)
+    utc = datetime.fromtimestamp(seconds, timezone.utc)
+    if fraction % 1_000 == 0:
+        # Keep the existing spelling for exact seconds and microseconds.
+        return utc.replace(microsecond=fraction // 1_000).isoformat()
+    return f"{utc:%Y-%m-%dT%H:%M:%S}.{fraction:09d}+00:00"
 
 
 def inventory(root, scope):
@@ -110,12 +137,15 @@ def inventory(root, scope):
                 data, info = read_file(fd, name, remaining)
                 remaining -= len(data)
                 sha = digest(data)
-                mime = {".csv": "text/csv", ".jsonl": "application/x-ndjson",
-                        ".pdf": "application/pdf", ".eml": "message/rfc822"}.get(
-                            Path(name).suffix.lower(), "application/octet-stream")
+                # Path.suffix changed for leading dots in Python 3.14. Keep
+                # '..csv' parseable and '.csv' inventory-only on every host.
+                stem, _, extension = name.rpartition(".")
+                mime = {"csv": "text/csv", "jsonl": "application/x-ndjson",
+                        "pdf": "application/pdf", "eml": "message/rfc822"}.get(
+                            extension.lower() if stem else "", "application/octet-stream")
                 item = dict(schema_version=VERSION, scope=scope, access="read-only",
                             source_id=digest(encode([path, sha])), reference=path, filename=name,
-                            modified_utc=datetime.fromtimestamp(info.st_mtime, timezone.utc).isoformat(),
+                            modified_utc=modified_utc(info.st_mtime_ns),
                             modified_ns=info.st_mtime_ns, mime_type=mime, sha256=sha, size=len(data))
                 entries.append((item, data))
         finally:
@@ -134,44 +164,128 @@ def unique(pairs):
     return obj
 
 
+def csv_lines(stream):
+    """Bound each logical record before csv.reader builds its field list."""
+    columns = 1
+    quoted = False
+    # At worst each value byte is a doubled quote. Allow two wrapping
+    # quotes and a delimiter per field, plus CRLF. A physical line is no
+    # longer than the record containing it. The BOM is already decoded.
+    max_line = MAX_COLUMNS * (2 * MAX_VALUE_BYTES + 3) + 2
+    while line := stream.readline(max_line + 1):
+        check(len(line) <= max_line)
+        for run in re.finditer(r'"+|,', line):
+            start, end = run.span()
+            if line[start] == ",":
+                if not quoted:
+                    columns += 1
+                    check(columns <= MAX_COLUMNS)
+                continue
+            # csv.reader(strict=True) accepts quotes in unquoted fields.
+            if not quoted:
+                check(start == 0 or line[start - 1] == ",")
+            # Paired quotes encode literal quotes. Only odd runs change state.
+            if (end - start) % 2:
+                quoted = not quoted
+            if not quoted:
+                check(end == len(line) or line[end] in ",\r\n")
+        yield line
+        if not quoted:
+            columns = 1
+    check(not quoted)
+
+
+def check_json_shape(line):
+    """Only flat objects are supported. Leave string and syntax checks to json."""
+    if line.count(",") < MAX_COLUMNS and "[" not in line and line.count("{") <= 1:
+        return
+    quoted = opened = False
+    columns = 1
+    # Skip escaped pairs as units, including escaped backslashes and quotes.
+    for token in re.finditer(r'\\.|["[{,]', line):
+        char = line[token.start()]
+        if char == '"':
+            quoted = not quoted
+        elif not quoted:
+            if char == ",":
+                columns += 1
+                check(columns <= MAX_COLUMNS)
+            else:
+                check(char == "{" and not opened)
+                opened = True
+
+
 def rows(data, mime):
     if mime == "text/csv":
-        text = data.decode("utf-8-sig")
-        table = csv.reader(io.StringIO(text, newline=""), strict=True)
-        headers = next(table, [])
-        check(len(headers) == len(set(headers)) and 1 < len(headers) <= 100)
-        for i, row in enumerate(table, 2):
-            yield i, dict(zip(headers, row, strict=True))
+        with io.TextIOWrapper(io.BytesIO(data), encoding="utf-8-sig", newline="") as stream:
+            table = csv.reader(csv_lines(stream), strict=True)
+            headers = next(table, [])
+            check(len(headers) == len(set(headers)) and 1 < len(headers) <= MAX_COLUMNS)
+            for i, row in enumerate(table, 2):
+                yield i, dict(zip(headers, row, strict=True))
     else:
         # Count all bytes on disk before dropping a BOM or skipping blank lines.
-        for i, raw in enumerate(io.BytesIO(data), 1):
-            check(len(raw) <= 1024 * 1024)
+        stream = io.BytesIO(data)
+        lines = iter(lambda: stream.readline(MAX_JSON_LINE + 1), b"")
+        for i, raw in enumerate(lines, 1):
+            check(len(raw) <= MAX_JSON_LINE)
             line = raw.decode("utf-8-sig" if i == 1 else "utf-8")
-            if line.strip():
+            # Only JSON whitespace may form a blank line (RFC 8259 §2).
+            # str.strip() also removes invalid separators from a ledger.
+            if line.strip(" \t\r\n"):
+                check_json_shape(line)
                 yield i, json.loads(line, object_pairs_hook=unique)
+
+
+class ObservationLimit(Exception):
+    """The batch of valid sources exceeds the supported observation count."""
+
+
+class ColumnOrderChange(ValueError):
+    """The complete set of CSV column labels appeared in a different order."""
+
+
+def normalize_value(value):
+    # An empty cell or a separator without any content remains missing.
+    if value is None or not value.strip(EMPTY_CELL):
+        return None
+    return value.strip(VALUE_PADDING)
 
 
 def parse(data, mime, key, budget):
     result = []
+    repeated_header = False
     for i, row in rows(data, mime):
-        check(isinstance(row, dict) and 1 < len(row) <= 100 and key in row)
+        check(isinstance(row, dict) and 1 < len(row) <= MAX_COLUMNS and key in row)
         check(all(FIELD.fullmatch(k) for k in row))
         entity = row.pop(key)
         check(isinstance(entity, str) and ID.fullmatch(entity))
         for field, value in row.items():
-            check(value is None or isinstance(value, str) and len(value.encode()) <= 8192)
-            row[field] = (value or "").strip() or None
+            check(value is None or isinstance(value, str) and len(value.encode()) <= MAX_VALUE_BYTES)
+            row[field] = normalize_value(value)
+        # Compare decoded logical records, never the physical lines inside a
+        # quoted field. A permutation makes subsequent field assignments unsafe.
+        if mime == "text/csv" and (entity == key or entity in row):
+            if {entity, *row.values()} == {key, *row}:
+                if entity != key or any(name != value for name, value in row.items()):
+                    raise ColumnOrderChange(i)
+                repeated_header = True
         budget -= len(row)
-        check(budget >= 0)
-        result.append((entity, i, row))
+        # Validate the entire file before charging it to the batch. A malformed
+        # suffix must still quarantine this source regardless of filename order.
+        if budget >= 0:
+            result.append((entity, i, row))
+    if budget < 0:
+        raise ObservationLimit
     check(result)
-    return result, budget
+    return result, budget, repeated_header
 
 
 def aggregate(entries, key, required, scope):
     issues = []
     facts = defaultdict(lambda: defaultdict(list))
     identifiers = defaultdict(set)
+    header_sources = set()
     groups = defaultdict(list)
     duplicate_rows = defaultdict(set)
     budget = MAX_CELLS
@@ -191,12 +305,21 @@ def aggregate(entries, key, required, scope):
             issue("inventory_only", "Supply a reviewed CSV or JSONL transcription with references.", [source])
             continue
         try:
-            batch, budget = parse(data, item["mime_type"], key, budget)
+            batch, budget, repeated_header = parse(data, item["mime_type"], key, budget)
+        except ColumnOrderChange as error:
+            partial = True
+            issue("invalid_source", f"Check for a reordered CSV header at logical record {error.args[0]}. "
+                  "Confirm column order with the source owner and obtain separate exports.",
+                  [source], severity="error")
+            continue
         except (ValueError, csv.Error, RecursionError):
             partial = True
             issue("invalid_source", "Check the whole file, identifiers, encoding and size limits.",
                   [source], severity="error")
             continue
+        # Only a fully parsed file may affect the ambiguity of another source.
+        if repeated_header:
+            header_sources.add(source)
         seen = set()
         for entity, index, row in batch:
             fingerprint = digest(encode([entity, row]))
@@ -222,9 +345,14 @@ def aggregate(entries, key, required, scope):
         if entity in duplicate_rows:
             issue("duplicate_row", "Confirm whether repeated rows refer to separate events.",
                   duplicate_rows[entity], [entity])
-        ambiguous = len(identifiers[entity.lower()]) > 1
+        case_collision = len(identifiers[entity.lower()]) > 1
+        possible_header = entity == key and bool(header_sources)
+        ambiguous = case_collision or possible_header
         if ambiguous:
-            issue("ambiguous_join", "Confirm identifier case independently before linking.", sources, [entity])
+            reason = "Confirm identifier case independently before linking." if case_collision else ""
+            if possible_header:
+                reason = ("Check for a repeated CSV header before linking. " + reason).rstrip()
+            issue("ambiguous_join", reason, sources if case_collision else header_sources, [entity])
         for field in sorted(required | set(columns)):
             evidence = columns[field]
             values = {ev["value"] for ev in evidence} - {None}
@@ -247,7 +375,7 @@ def aggregate(entries, key, required, scope):
 
 def apply_reviews(path, records, issues):
     """Only a separately authorized review ledger can promote an observation."""
-    parent = open_dir(path.parent)
+    parent = open_dir(path.parent, listing=False)
     try:
         data, _ = read_file(parent, path.name, MAX_BYTES)
     finally:
@@ -338,8 +466,14 @@ def publish(path, files):
     created = False
     try:
         os.mkdir(tmp, mode=0o700, dir_fd=fd)
+        try:
+            stage = os.open(tmp, os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+        except OSError:
+            # A restrictive umask may prevent even listing the new directory.
+            # Nothing was written. Remove only this empty directory.
+            os.rmdir(tmp, dir_fd=fd)
+            raise
         created = True
-        stage = os.open(tmp, os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
         try:
             os.mkdir("evaluations", mode=0o700, dir_fd=stage)
             for name, data in files.items():
@@ -363,16 +497,50 @@ def publish(path, files):
             os.close(fd)
 
 
+class CommandLine(argparse.ArgumentParser):
+    def error(self, message):
+        # argparse diagnostics may include supplied paths or other input values.
+        self.exit(2, "Refused. Check the arguments with --help.\n")
+
+
+class Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest, None) is not None:
+            parser.error("repeated option")
+        setattr(namespace, self.dest, values)
+
+
+def input_path(value):
+    # Empty shell expansions otherwise become Path(".").
+    if not value.strip():
+        raise argparse.ArgumentTypeError("empty path")
+    return Path(value)
+
+
+def ledger_path(value):
+    # Path would silently discard trailing directory syntax on a file.
+    if os.path.basename(value) in ("", ".", ".."):
+        raise argparse.ArgumentTypeError("expected ledger file")
+    return input_path(value)
+
+
 def main():
-    p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    p.add_argument("--version", action="version", version=VERSION)
+    # Help and version must never short-circuit a requested preparation.
+    info = sys.argv[1:] in (["-h"], ["--help"], ["--version"])
+    p = CommandLine(prog="prepare.py", description=__doc__, allow_abbrev=False, add_help=info)
+    if info:
+        p.add_argument("--version", action="version", version=VERSION)
     for option in ("source", "authorize", "output"):
-        p.add_argument("--" + option, required=True, type=Path)
-    p.add_argument("--scope", required=True, choices=("private", "synthetic"))
-    p.add_argument("--profile", default="generic", choices=("generic", "uk-customs"))
-    p.add_argument("--require", action="append", default=[], metavar="FIELD")
-    p.add_argument("--review-ledger", type=Path, help="authorize a separate read-only private review file")
+        p.add_argument("--" + option, required=True, type=input_path, action=Once)
+    p.add_argument("--scope", required=True, choices=("private", "synthetic"), action=Once)
+    p.add_argument("--profile", choices=("generic", "uk-customs"), action=Once)
+    p.add_argument("--require", action="append", default=[], metavar="FIELD",
+                   help="repeat for each required field")
+    p.add_argument("--review-ledger", type=ledger_path, action=Once,
+                   help="authorize a separate read-only private review file")
     opts = p.parse_args()
+    if opts.profile is None:
+        opts.profile = "generic"
     try:
         check(sys.platform == "linux" and sys.version_info >= (3, 11))
         root, out = absolute(opts.source), absolute(opts.output)
@@ -389,6 +557,13 @@ def main():
         del entries
         check(jsonl(m for m, _ in inventory(root, opts.scope)) == files["manifest.jsonl"])
         publish(out, files)
+    except MemoryError:
+        print("Refused. Insufficient memory. Inspect the destination before retrying.", file=sys.stderr)
+        return 2
+    except ObservationLimit:
+        print(f"Refused. Valid sources exceed {MAX_CELLS:,} observed fields. "
+              "Reduce the batch and keep related identifiers together.", file=sys.stderr)
+        return 2
     except (OSError, ValueError, TypeError, KeyError, RecursionError, OverflowError, AttributeError):
         print("Refused. Check access scope, source limits, review ledger and fresh output path.", file=sys.stderr)
         return 2

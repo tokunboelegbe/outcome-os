@@ -6,22 +6,26 @@ Prepare historical exports, test a workflow with synthetic inputs, and check evi
 
 ## See your first result
 
-On Linux with Python 3.11+ and libc renameat2, open a fresh, trusted directory. These commands download the exact 17-file component, check its digest, then run it without site packages. Stop if the checksum differs.
+Use the [corrected standalone RC1 instructions](tools/HISTORICAL-RC1.md) on an unprivileged Linux account with CPython 3.11+ and libc `renameat2`. The earlier release block could hide a failed test inside a shell conditional. Keep any uncertain results and start in a new private directory. Use only the bundled synthetic files.
+
+The public RC1 commit is immutable. Its 17 skill files include **12 tests**. This branch has a separate development build with **44 skill tests** and additional input and packaging checks. Both report skill version 0.1.0. Identify the build by commit and digest.
+
+**For a trial with a local evidence journal**, review [the checker](tools/rc1_check/README.md) and its source in this trusted checkout. Build the checker in a new, private directory outside the repository. This example uses Bash or Dash.
 
 ```sh
-set -eu
-commit=b429eb420a23fa15e0b8fd806b7a360ae2c1df6d
-curl -fLsS "https://github.com/tokunboelegbe/outcome-os/archive/$commit.zip" -o component.zip
-echo '87098f4d6cb8fef6980667a652faf23d81cb45173d82c7ac858c2ddf6de91fcc  component.zip' | sha256sum -c -
-python3 -I -S -m zipfile -e component.zip .
-cd "outcome-os-$commit/skills/historical-data-preparation"
-python3 -I -S -m unittest discover -s tests -v
-demo=$(mktemp -d)
-python3 -I -S scripts/prepare.py --source examples/synthetic --authorize examples/synthetic --scope synthetic --output "$demo/result"
-cat "$demo/result/report.md"
+trial_dir=$(mktemp -d /tmp/rc1.XXXXXXXX) &&
+python3 -I -S -B tools/package_rc1_check.py "$trial_dir" &&
+cd -P "$trial_dir" &&
+echo '3e6fdbe48ec1c48bc27aa75355796f0474d961f86e8c2cdc71c9f908f522d060  rc1-check.zip' | sha256sum -c -
 ```
 
-Expect **3 files, 2 entities, 1 duplicate group, 1 conflict and 1 missing field**. Repeat the last preparation command to check equality. Both unresolved statuses stay null. GitHub can regenerate archives. Investigate any digest change before running. See [skill details](skills/historical-data-preparation/) for alternative packaging, evidence, limits, review and recovery.
+Confirm the checker digest against an independent trusted record. In the same directory, follow [download step 1](tools/HISTORICAL-RC1.md#1-download-the-pinned-archive) to save `component.zip`. Disconnect the network. Run this command instead of step 2.
+
+```sh
+python3 -I -S -B rc1-check.zip
+```
+
+Require exit zero and **Fresh RC1 synthetic trial passed**. Open `trial/evidence/first/report.md`. Expect 3 files, 2 entities, 1 duplicate group, 1 conflict and 1 missing field. Both unresolved statuses stay null. The checker verifies the archive, runs all 12 tests and compares five output files across two preparations. Run `python3 -I -S -B rc1-check.zip --inspect` in the same directory to recheck the saved evidence. Keep attempts private, including failures. See [skill details](skills/historical-data-preparation/) for the separate development build.
 
 ## Select a capability
 

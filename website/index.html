@@ -97,20 +97,43 @@
 
     <section id="install">
       <h2>Run the sample</h2>
-      <p>Try the <a href="https://github.com/tokunboelegbe/outcome-os/releases/tag/historical-data-preparation-v0.1.0-rc.1">Historical Data Preparation prerelease</a> on synthetic files. You need Linux, Python 3.11 or newer, curl and a local filesystem supporting <code>renameat2</code>. After the download, the skill runs offline.</p>
+      <p>Try the <a href="https://github.com/tokunboelegbe/outcome-os/releases/tag/historical-data-preparation-v0.1.0-rc.1">Historical Data Preparation prerelease</a> on synthetic files. You need Linux, a private account without administrator privileges, Python 3.11 or newer, curl, sha256sum, grep, diff and a local filesystem supporting <code>renameat2</code>. After the download, the skill runs offline.</p>
       <h3>Download and check the public ZIP</h3>
-      <p>Start in an empty, trusted directory. This saves the <a href="https://github.com/tokunboelegbe/outcome-os/archive/b429eb420a23fa15e0b8fd806b7a360ae2c1df6d.zip">pinned commit ZIP</a> as <code>component.zip</code> and verifies it before extraction. Stop if the checksum differs. GitHub’s automatic tag archives have different checksums and paths.</p>
+      <p>Use a new private directory with no concurrent writers. Paste the full block in Bash or Dash, including the last RC1 line. This saves the <a href="https://github.com/tokunboelegbe/outcome-os/archive/b429eb420a23fa15e0b8fd806b7a360ae2c1df6d.zip">pinned commit ZIP</a> as <code>component.zip</code> and verifies it before extraction. Stop if the checksum differs. GitHub’s automatic tag archives have different checksums and paths.</p>
       <div class="snippet">
         <button class="copy" hidden>Copy</button>
-        <pre id="public-install">set -eu
+        <pre id="public-install">sh -s &lt;&lt;'RC1'
+set -eu
+unset CDPATH
+umask 077
 commit=b429eb420a23fa15e0b8fd806b7a360ae2c1df6d
-curl -fLsS "https://github.com/tokunboelegbe/outcome-os/archive/$commit.zip" -o component.zip
+mkdir trial
+test ! -e component.zip
+test ! -L component.zip
+curl -q -fLsS --proto '=https' --max-filesize 1048576 "https://github.com/tokunboelegbe/outcome-os/archive/$commit.zip" -o component.zip
 echo '87098f4d6cb8fef6980667a652faf23d81cb45173d82c7ac858c2ddf6de91fcc  component.zip' | sha256sum -c -
-python3 -I -S -m zipfile -e component.zip .
-cd "outcome-os-$commit/skills/historical-data-preparation"
-python3 -I -S -m unittest discover -s tests -v</pre>
+python3 -I -S -B -m zipfile -e component.zip trial
+run=$(cd -P trial &amp;&amp; pwd -P)
+cd -P "trial/outcome-os-$commit/skills/historical-data-preparation"
+sha256sum examples/synthetic/* &gt; "$run/sources"
+python3 -I -S -B -m unittest discover -s tests -v &gt; "$run/tests.log" 2&gt;&amp;1 || {
+  cat "$run/tests.log" &gt;&amp;2
+  exit 1
+}
+cat "$run/tests.log"
+test "$(grep -c ' \.\.\. ok$' "$run/tests.log")" -eq 12
+for name in first second; do
+  python3 -I -S -B scripts/prepare.py --scope synthetic --source examples/synthetic --authorize examples/synthetic --output "$run/$name"
+  sha256sum -c "$run/sources"
+done
+diff -r "$run/first" "$run/second"
+cd -P "$run/first"
+echo '980c9db457b44efcf88ff69850fa02def6df7f85270b5ff0fb5fa7625e20ee6d  records.jsonl' | sha256sum -c -
+cat report.md
+echo 'RC1 synthetic replay passed.'
+RC1</pre>
       </div>
-      <p>Expect 12 passing tests for this candidate. Keep the same terminal open to run the example below.</p>
+      <p>Require exit zero, 12 passing tests and <strong>RC1 synthetic replay passed.</strong> The public RC1 archive and the 44-test development build are separate. The older instructions could hide a test failure inside a shell conditional. Preserve any uncertain attempt and start fresh. Inspect <code>trial/first/report.md</code> and <code>trial/second/report.md</code>. For optional further checks, open <code>skills/historical-data-preparation/</code> inside the extracted trial tree.</p>
       <details>
         <summary>Using a locally built ZIP instead?</summary>
         <p>The framework builder produces <code>historical-data-preparation-0.1.0.zip</code>. Compare its <code>sha256sum</code> with the trusted digest for that exact build. After a match, extract it in a fresh directory and open <code>historical-data-preparation/</code>. The public ZIP checksum above applies only to the GitHub download.</p>
@@ -151,7 +174,7 @@ cat "$run/report/report.md"</pre>
         <div><dt>Fields</dt><dd>Inspect <code>records.jsonl</code> for field evidence. An earlier decision can be wrong. Require independent evidence before accepting it.</dd></div>
         <div><dt>Exceptions</dt><dd>Open <code>issues.jsonl</code> to investigate missing or conflicting values. Keep disputed facts unresolved until the evidence supports a correction.</dd></div>
       </dl>
-      <p>Use this prerelease for synthetic evaluation only. It skips blank JSONL lines before checking the 1 MiB line limit. Before any private evaluation, obtain owner authorization, confirm retention rules and check that the selected build enforces the required limits. Keep private reports and records out of public fixtures.</p>
+      <p>Use this prerelease for synthetic evaluation only. It skips blank JSONL lines before checking the 1 MiB line limit and can treat a repeated CSV header as a record. Before any private evaluation, obtain owner authorization, confirm retention rules and check that the selected build enforces the required limits. Keep private reports and records out of public fixtures.</p>
     </section>
 
     <section id="lovable">

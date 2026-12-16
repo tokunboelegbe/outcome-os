@@ -65,6 +65,12 @@ It cannot detect every truncated response, an edit reversed between polls,
 ordinary replies on closed items, or changes confined to inline code reviews.
 Always check outstanding claims, reviews and CI directly before acting.
 
+The reader also stops on duplicate JSON keys, repeated release IDs across
+any pages (including drafts), or repeated asset IDs in published releases.
+If the feed changes while paging, the last row can hide an earlier edit.
+Keep the previous state and receipt. Check the original release and its
+assets, then poll the consistent feed again before acknowledging any work.
+
 During upgrade, open conversations with ordinary comments can appear once
 as changed because the revision calculation has changed. Compare each with
 the previous private log and current GitHub evidence before marking the

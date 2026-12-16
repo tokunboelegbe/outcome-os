@@ -72,7 +72,7 @@ def get(url):
         require(response.status == 200)
         payload = response.read(16_777_217)
         require(len(payload) <= 16_777_216)
-        return json.loads(payload)
+        return json.loads(payload, object_pairs_hook=unique)
 
 
 def pages(base, endpoint, fetch):
@@ -156,16 +156,26 @@ def discover(repo, fetch=get):
     for key, items in replies.items():
         if items:
             inbox[key]["revision"] = digest([inbox[key]["revision"], sorted(items)])
+    release_ids, asset_ids = set(), set()
     for row in pages(base, "releases", fetch):
+        # A changing feed can repeat a row across pages, even across publication
+        # states. Refuse the entire poll before a later row can mask an edit.
+        rid = number(row["id"])
+        require(rid not in release_ids)
+        release_ids.add(rid)
         if row["draft"] or not row["published_at"]:
             continue
-        rid = number(row["id"])
+        assets = []
+        for asset in row["assets"]:
+            aid = number(asset["id"])
+            require(aid not in asset_ids)
+            asset_ids.add(aid)
+            assets.append((aid, asset["updated_at"]))
         tag = row["tag_name"]
         inbox[f"release/{rid}"] = {
             "url": f"{base}/releases/{rid}", "prerelease": row["prerelease"] is True,
             "tag": tag if PUBLIC_TAG.fullmatch(tag) else None,
-            "revision": digest([row["tag_name"], row["published_at"], row["body"],
-                                [(asset["id"], asset["updated_at"]) for asset in row["assets"]]])
+            "revision": digest([row["tag_name"], row["published_at"], row["body"], assets])
         }
     return repo_id, inbox
 

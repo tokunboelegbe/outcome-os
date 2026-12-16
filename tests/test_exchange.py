@@ -364,3 +364,64 @@ class ExchangeTest(unittest.TestCase):
             self.assertEqual(result.returncode, 1 if code == 1 else 0)
             self.assertEqual(result.stdout, "awake\n" if code == 10 else "")
             self.assertEqual(result.stderr, "")
+
+    def test_duplicate_release_cannot_hide_an_edit_or_create_work(self):
+        original = self.releases[1]
+        self.poll(self.poll()["receipt"])
+        self.assertIsNone(self.poll()["receipt"])
+        saved = self.state.read_bytes()
+        for duplicate in (dict(original), dict(original, body="revised"),
+                          {"id": 5, "draft": True}, dict(original, published_at=None)):
+            for ordered in ([duplicate, original], [original, duplicate]):
+                self.releases = ordered
+                with self.subTest(rows=ordered):
+                    with self.assertRaises(ValueError):
+                        self.poll()
+                    self.assertEqual(self.state.read_bytes(), saved)
+        self.releases = [dict(original, body="revised")]
+        self.assertEqual(list(self.poll()["changes"]), ["release/5"])
+
+    def test_cross_page_duplicate_release_preserves_pending_receipt(self):
+        expected = self.poll()
+        saved = self.state.read_bytes()
+        first = [self.releases[1]] + [{"id": n, "draft": True} for n in range(6, 105)]
+        self.assertEqual(len(first), 100)
+        for duplicate in (dict(first[0], body="revised"), dict(first[-1])):
+            def fetch_page(url):
+                if url == BASE + "/releases?per_page=100&page=1":
+                    return first
+                if url == BASE + "/releases?per_page=100&page=2":
+                    return [duplicate]
+                return self.fetch(url)
+
+            with self.subTest(repeated_id=duplicate["id"]):
+                with self.assertRaises(ValueError):
+                    queue.update(self.state, REPO, fetch=fetch_page)
+                self.assertEqual(self.state.read_bytes(), saved)
+        self.assertEqual(self.poll(), expected)
+
+    def test_duplicate_assets_in_visible_releases_fail_closed(self):
+        original = self.releases[1]
+        # Release and asset identifiers have independent namespaces.
+        asset = {"id": 5, "updated_at": "today"}
+        original["assets"] = [asset]
+        expected = self.poll()
+        saved = self.state.read_bytes()
+        changed = dict(asset, updated_at="tomorrow")
+        for releases in ([dict(original, assets=[asset, changed])],
+                         [original, dict(original, id=6, assets=[changed])]):
+            self.releases = releases
+            with self.subTest(release_count=len(releases)):
+                with self.assertRaises(ValueError):
+                    self.poll()
+                self.assertEqual(self.state.read_bytes(), saved)
+        self.releases = [original]
+        self.assertEqual(self.poll(), expected)
+
+    def test_repeated_json_keys_cannot_mask_a_duplicate_id(self):
+        with patch.object(queue, "build_opener") as opener:
+            response = opener.return_value.open.return_value.__enter__.return_value
+            response.status = 200
+            response.read.return_value = b'[{"id":5},{"id":5,"id":6}]'
+            with self.assertRaises(ValueError):
+                queue.get(BASE)

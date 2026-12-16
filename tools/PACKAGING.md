@@ -3,8 +3,8 @@
 The [public prerelease](https://github.com/tokunboelegbe/outcome-os/releases/tag/historical-data-preparation-v0.1.0-rc.1)
 offers two installation paths. The pinned GitHub commit archive and the locally
 built ZIP contain the same 17 skill files under different directories. The two
-archives have different checksums. Use the release notes to install the commit
-archive. Use the instructions below only to reproduce the separate builder ZIP.
+archives have different checksums. Use the [corrected RC1 guide](HISTORICAL-RC1.md)
+for the commit archive. Use the instructions below only to reproduce the separate builder ZIP.
 
 ## Choose the source before building
 

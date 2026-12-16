@@ -4,7 +4,13 @@ const REPO_ID = 1495863706;
 const API = 'https://api.github.com/repos/' + REPO;
 const WEB = 'https://github.com/' + REPO + '/';
 const SNAPSHOT = new URL('./events.json', import.meta.url);
-const TICK = 15_000, REFRESH = 600_000;
+const TICK = 15_000, REFRESH = 600_000, EXTENDED_REFRESH = 900_000;
+// Additional history requires a reviewed PR/ref pair. Never follow a prefix.
+const REVIEW_HISTORY = new Map([
+  [11, 'build/verification'], [13, 'build/execution-receipts'],
+  [14, 'review/historical-replay'], [15, 'review/contract-rehearsal'],
+  [16, 'review/reply-discovery'], [17, 'review/lovable-time'],
+]);
 const ACTORS = 'principal historical lovable adapters exchange contracts customs live-ui live-events live-store github maintainer implementation'.split(' ');
 const KINDS = 'claim research execution collaboration handoff test failure correction intervention blocker outcome release'.split(' ');
 const KEYS = 'version id at actor kind task depends_on to source summary evidence'.split(' ');
@@ -105,10 +111,13 @@ async function github(read) {
       'Pull request #' + n + ' opened.', 'pull/' + n, TASKS[n]);
     if (pr.merged_at) add('pr-' + n + '-merged', pr.merged_at, 'outcome',
       'Pull request #' + n + ' merged.', 'pull/' + n, TASKS[n]);
-    if ((n === 7 || n === 9) && pr.head?.repo?.id === REPO_ID && pr.head.repo.full_name === REPO) {
-      check(typeof pr.head.sha === 'string' && SHA.test(pr.head.sha));
-      heads.set(n, pr.head.sha);
-    }
+    const origin = pr.head?.repo;
+    if (origin?.id !== REPO_ID || origin.full_name !== REPO || origin.private === true) continue;
+    const reviewed = origin.private === false && REVIEW_HISTORY.has(n) && REVIEW_HISTORY.get(n) === pr.head.ref;
+    if (n !== 7 && n !== 9 && !reviewed) continue;
+    const sha = pr.head.sha;
+    check(typeof sha === 'string' && SHA.test(sha) && (!heads.has(n) || heads.get(n) === sha));
+    heads.set(n, sha);
   }
   for (const release of await page('/releases?per_page=100')) {
     const tag = release.tag_name;
@@ -210,11 +219,17 @@ export function subscribe(onData, onError = () => {}) {
   async function refresh() {
     if (localOnly || polling || Date.now() < scheduled || lifetime.signal.aborted) return;
     polling = true;
-    scheduled = Date.now() + REFRESH;
+    const started = Date.now();
+    scheduled = started + REFRESH;
+    let requests = 0;
     try {
       exhausted = false;
       const batch = await github(path => {
         if (exhausted) throw new Error('rate');
+        // At most six base reads and eight distinct heads. Space larger batches
+        // to avoid routinely exhausting the anonymous quota in a single tab.
+        check(++requests <= 14);
+        if (requests === 11) scheduled = Math.max(scheduled, started + EXTENDED_REFRESH);
         return readJSON(API + path, lifetime.signal, rateLimit);
       });
       history = merge(history, batch);

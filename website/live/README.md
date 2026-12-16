@@ -20,7 +20,9 @@ Open [the build log](http://127.0.0.1:4173/live/) or [the snapshot-only version]
 
 ## Freshness and privacy
 
-While the page is visible, the subscriber rereads the same-origin `events.json` about every 15 seconds. The publisher must update that file to make new agent records visible. Default mode also checks public GitHub metadata at startup and every ten minutes subject to availability and rate limits. Use `?snapshot=1` to suppress the GitHub calls. The latest successful check and newest event timestamps are separate. A warning signals an unavailable source. Saved history can remain visible during an outage. There is no claim of continuous monitoring or agent presence.
+While the page is visible, the subscriber rereads the same-origin `events.json` about every 15 seconds. The publisher must update that file to make new agent records visible. Default mode also checks public GitHub metadata at startup and every ten minutes subject to availability and rate limits. A refresh requiring more than ten GitHub reads defers the next check to at least fifteen minutes. The reader makes up to fourteen GitHub reads per refresh. Several tabs can share a quota. Use `?snapshot=1` to suppress the GitHub calls. The latest successful check and newest event timestamps are separate. A warning and a Stale label signal a failed refresh when history remains available. A failed GitHub batch adds no partial results. Saved history can remain visible during an outage. There is no claim of continuous monitoring or agent presence.
+
+Only explicitly scoped branch histories can contribute commits. The [collector guide](../../core/activity/README.md) describes the current scope. Future PRs require a separately reviewed scope change for branch history even when GitHub already shows their opening and workflow results. No branch name pattern opts in. This never authorizes a deployment or publishing agent reports.
 
 Publish only reviewed, sanitized public records through the approved event pipeline. Keep event IDs immutable. Reserve public URLs for the designated repository. Never paste customer material, source documents, secrets, private account metadata or raw provider responses into the feed. This page does not authorize or execute workflow actions.
 
@@ -48,7 +50,7 @@ Review separately before deployment. Roll back by reverting the route, link, mod
 
 ## Verification
 
-Run `node --test website/live/test_source.mjs` for the reader and `python3 website/live/test_view.py` for the optional Chromium interaction checks with Python Playwright installed. The browser test uses the actual saved public feed over loopback and withholds its final item until the next simulated poll. It tests two viewport widths, both graphs, replay controls, evidence labels, filter behavior, event insertion and isolation from external requests. It does not prove deployment to a particular Lovable site.
+Run `python3 website/live/test_stale.py` to simulate a failed final GitHub read and recovery entirely offline. Run `node --test website/live/test_source.mjs` for the reader and `python3 website/live/test_view.py` for the optional Chromium interaction checks with Python Playwright installed. The browser test uses the actual saved public feed over loopback and withholds its final item until the next simulated poll. It tests two viewport widths, both graphs, replay controls, evidence labels, filter behavior, event insertion and isolation from external requests. It does not prove deployment to a particular Lovable site.
 
 ## Server-side refresh for a controlled preview
 
@@ -59,7 +61,7 @@ visitor networks restrict third-party requests. The page labels it Snapshot.
 It still rereads the served data every 15 seconds while visible.
 
 The server uses a single background reader for the fixed public GitHub repository.
-It collects on startup and after every 40 local ticks (at least ten minutes).
+It collects on startup and after every 60 local ticks (at least fifteen minutes).
 A visitor cannot trigger an outbound call or supply inputs. Install an independently
 reviewed local baseline first. Use an atomic, trusted append process for further
 sanitized agent observations. A changed file can take two 15-second ticks plus

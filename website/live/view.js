@@ -94,7 +94,7 @@ const template = `
     </div>
     <details>
       <summary>How to read this build log</summary>
-      <p>While this tab is visible, the saved history refreshes every 15 seconds. Live mode also checks GitHub every ten minutes, subject to rate limits. The graph and totals show the record through the selected event. Activity lists the whole history, newest first. Select a participant or work item to filter the list. Arrows connect only recorded relationships. The replay advances one event every two seconds at 1×. The displayed times are the recorded UTC times.</p>
+      <p>While this tab is visible, the saved history refreshes every 15 seconds. Live mode checks GitHub every 10 to 15 minutes, subject to rate limits. Stale means that a source failed and the history may be incomplete. The graph and totals show the record through the selected event. Activity lists the whole history, newest first. Select a participant or work item to filter the list. Arrows connect only recorded relationships. The replay advances one event every two seconds at 1×. The displayed times are the recorded UTC times.</p>
       <p><b>Verified</b> identifies a checked event with public evidence. <b>Agent-reported</b> records a participant’s account, even when it links to supporting material. <b>Reconstructed</b> identifies activity assembled from earlier records. Counts show recorded events, not project completion. The delivery counter includes only verified outcome and release events.</p>
       <p>Snapshot mode shows saved history. Live mode polls public GitHub activity. Neither indicates whether an agent is currently online. A block or failure is a historical event and may have been resolved later. Open the linked evidence to check the current status.</p>
     </details>
@@ -277,10 +277,10 @@ class OutcomeLive extends HTMLElement {
       const warn = this.get("warn");
       warn.hidden = false;
       warn.textContent = message;
-      if (!this.events.length) {
-        this.get("mode").textContent = "Unavailable";
-        this.get("checked").textContent = "";
-      }
+      const mode = this.get("mode");
+      mode.classList.remove("online");
+      mode.textContent = this.events.length ? "Stale" : "Unavailable";
+      if (!this.events.length) this.get("checked").textContent = "";
     });
   }
   disconnectedCallback() {

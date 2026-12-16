@@ -268,3 +268,85 @@ test('both reviewed PR heads contribute history, fork and unrelated heads never 
   assert.equal(calls.filter(c => c.url.includes('&sha=')).length, 2);
   assert.ok(!calls.some(c => c.url.includes(foreign)));
 });
+
+const histories = [
+  [7, 'build/foundation'], [9, 'build/live'], [11, 'build/verification'],
+  [13, 'build/execution-receipts'], [14, 'review/historical-replay'],
+  [15, 'review/contract-rehearsal'], [16, 'review/reply-discovery'], [17, 'review/lovable-time'],
+];
+const byHead = '/commits?per_page=100&sha=';
+const pulls = '/pulls?state=all&per_page=100';
+function historyFixture() {
+  const routes = feeds();
+  routes[pulls] = histories.map(([number, ref]) => {
+    const digest = number.toString(16).padStart(40, 'b');
+    routes[byHead + digest] = [{sha: digest, commit: {committer: {date: at}, message: 'LEAK'}},
+      ...routes['/commits?per_page=100']];
+    return {number, created_at: at, head: {ref, sha: digest, repo}, body: 'LEAK'};
+  });
+  return routes;
+}
+
+test('reviewed history is bounded, deduplicated and refreshed without leaking GitHub text', async t => {
+  const routes = historyFixture();
+  const {calls, last, errors, advance} = run(t, {routes});
+  await flush();
+  assert.deepEqual(errors, []);
+  assert.equal(calls.filter(c => c.url.startsWith(api)).length, 14);
+  const rows = last().rows.filter(e => e.id.startsWith('gh-commit-'));
+  assert.equal(rows.length, 9);
+  for (const {head} of routes[pulls]) {
+    const row = rows.find(r => r.id === 'gh-commit-' + head.sha);
+    assert.equal(row.task, 'B01');
+    assert.deepEqual(row.evidence, [web + '/commit/' + head.sha]);
+  }
+  assert.doesNotMatch(JSON.stringify(last()), /LEAK|review\//);
+  await advance(600000);
+  assert.equal(calls.filter(c => c.url.startsWith(api)).length, 14);
+  await advance(300000);
+  assert.equal(calls.filter(c => c.url.startsWith(api)).length, 28);
+  assert.deepEqual(errors, []);
+});
+
+test('a matching prefix, a fork, or a private or unbound head cannot expand history', async t => {
+  const routes = historyFixture();
+  const list = routes[pulls];
+  list[2].head.repo = {...repo, full_name: 'other/repo'};
+  list[3].head.repo = {...repo, id: 1};
+  list[4].head.repo = {...repo, private: true};
+  list[5].head.ref = 'review/other';
+  list[6].head.ref = undefined;
+  list[7].number = 81;
+  list[1].head.sha = list[0].head.sha;
+  const {calls, errors, last} = run(t, {routes});
+  await flush();
+  assert.deepEqual(errors, []);
+  assert.equal(last().meta.mode, 'live');
+  assert.deepEqual(calls.filter(c => c.url.includes('&sha=')).map(c => c.url),
+    [api + byHead + list[0].head.sha]);
+});
+
+test('failed final branch and contradictory PR heads cannot partially update the feed', async t => {
+  const routes = historyFixture();
+  const {errors, last, advance} = run(t, {routes});
+  await flush();
+  const baseline = last().rows;
+  routes['/issues?state=all&per_page=100'].push({number: 99, created_at: at});
+  const path = byHead + routes[pulls].at(-1).head.sha;
+  const valid = routes[path];
+  routes[path] = () => new Response('LEAK', {status: 503});
+  await advance(900000);
+  assert.equal(last().meta.mode, 'snapshot');
+  assert.deepEqual(last().rows, baseline);
+  routes[path] = valid;
+  routes[pulls].push({...routes[pulls][0], head: {...routes[pulls][0].head, sha}});
+  await advance(900000);
+  assert.equal(last().meta.mode, 'snapshot');
+  assert.deepEqual(last().rows, baseline);
+  assert.equal(errors.length >= 2, true);
+  assert.doesNotMatch(JSON.stringify(errors), /LEAK/);
+  routes[pulls].pop();
+  await advance(900000);
+  assert.equal(last().meta.mode, 'live');
+  assert.ok(last().rows.some(row => row.id === 'gh-issue-99-opened'));
+});
